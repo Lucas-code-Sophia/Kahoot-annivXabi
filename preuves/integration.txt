@@ -1,0 +1,5 @@
+
+> workspace@1.0.0 integration
+> node integration.ts
+
+Droits, versions, double commande, reprise, redémarrage SQLite, fermeture OK

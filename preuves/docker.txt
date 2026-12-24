@@ -1,0 +1,6 @@
+/admin 200
+/host 200
+/play 200
+/join/000012 200
+/manifest.webmanifest 200
+/sw.js 200

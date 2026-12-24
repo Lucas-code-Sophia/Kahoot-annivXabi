@@ -1,0 +1,14 @@
+node_modules
+dist
+*.sqlite*
+.env
+preuves
+.git
+.agents
+.aws
+.codex
+shared
+library-files
+scratch
+*.zip
+.cache

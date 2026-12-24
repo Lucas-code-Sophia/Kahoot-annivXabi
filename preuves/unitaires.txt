@@ -1,0 +1,19 @@
+
+> workspace@1.0.0 test
+> node test.ts
+
+✔ tirage indépendant (265.562019ms)
+✔ libellés versionnés, confidentialité (115.578074ms)
+✔ bornes et doublons (2.427281ms)
+✔ zéro réponse, réveil sans animateur (3.524264ms)
+✔ dernier vote, ex æquo et entrée au classement (3.128131ms)
+✔ solo et duo, douze tours et revanche (4.525487ms)
+✔ CSV UTF-8, brouillons et rejet par ligne (50.157991ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 583.936526

@@ -1,0 +1,17 @@
+
+> workspace@1.0.0 charge
+> node charge.ts
+
+{ n: 12, game: 0, answers: 144, p95: 139.91143699999975 }
+{ n: 12, game: 1, answers: 144, p95: 281.118461 }
+{ n: 12, game: 2, answers: 144, p95: 214.50253200000225 }
+{ n: 12, rendered: 36, maxLocal: 75, p95Confirmed: 157.9000000001397 }
+{ n: 20, game: 0, answers: 240, p95: 558.4991790000022 }
+{ n: 20, game: 1, answers: 240, p95: 242.15856500000518 }
+{ n: 20, game: 2, answers: 240, p95: 117.18177500000456 }
+{
+  n: 20,
+  rendered: 36,
+  maxLocal: 99.10000000009313,
+  p95Confirmed: 196.89999999990687
+}

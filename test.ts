@@ -1,0 +1,162 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  advance,
+  answer,
+  catchUp,
+  draw12,
+  project,
+  ranks,
+  validate,
+  type Room,
+} from "./model.ts";
+import { seed } from "./seed.ts";
+import { preview, fields } from "./import.ts";
+function room(n = 2): Room {
+  return {
+    code: "000001",
+    expires: 1e9,
+    limit: 20,
+    speed: true,
+    seats: Array.from({ length: n }, (_, i) => ({
+      id: String(i),
+      name: "J" + i,
+      avatar: i,
+      token: "secret" + i,
+    })),
+    rounds: [],
+    i: 0,
+    game: "",
+    phase: "LOBBY",
+    v: 0,
+    at: 0,
+    end: 0,
+    ops: [],
+  };
+}
+function start(n = 2) {
+  const r = room(n);
+  advance(r, seed, 0);
+  catchUp(r, 6000);
+  return r;
+}
+test("tirage indépendant", () => {
+  validate(seed);
+  const q = seed.questions;
+  assert.throws(() => draw12(q.slice(0, 11)), /manque 1/);
+  assert.throws(() => draw12([...q, q[0]]));
+  for (const a of [q.slice(0, 12), q]) {
+    const draw = () => draw12(a, () => 0.93);
+    assert.equal(new Set(draw()).size, 12);
+    assert.deepEqual(draw(), draw());
+  }
+});
+test("libellés versionnés, confidentialité", () => {
+  const r = room(),
+    b = structuredClone(seed);
+  b.people.forEach((p) => (p.firstName += " B"));
+  advance(r, b, 0);
+  b.people.forEach((p) => (p.firstName = "Autre"));
+  catchUp(r, 3000);
+  assert.deepEqual(project(r).choices, []);
+  catchUp(r, 6000);
+  const v = project(r);
+  assert(v.choices.every((x) => x.label.endsWith(" B")));
+  assert(!/correct|note|secret|points|gain/.test(JSON.stringify(v)));
+});
+test("bornes et doublons", () => {
+  for (const [ms, pts] of [
+    [0, 1000],
+    [3000, 900],
+    [7500, 750],
+    [12000, 600],
+    [14990, 500],
+  ]) {
+    const r = start(),
+      q = r.rounds[0];
+    const submit = (t: number, id = "request") =>
+      answer(r, "0", q.correctId, id, t);
+    assert.throws(() => submit(5999));
+    assert.throws(() => submit(21000));
+    submit(6000 + ms);
+    catchUp(r, 25000);
+    submit(30000);
+    assert.throws(() => submit(30000, "different"));
+    assert.equal(project(r, r.seats[0]).total, pts);
+    assert.equal(project(r).received, 1);
+  }
+});
+test("zéro réponse, réveil sans animateur", () => {
+  const r = start();
+  catchUp(r, 9e7);
+  assert.equal(r.phase, "REVEAL");
+  assert.equal(project(r).received, 0);
+  assert(project(r).choices.every((x) => x.count === 0));
+});
+test("dernier vote, ex æquo et entrée au classement", () => {
+  const r = start(7),
+    q = r.rounds[0];
+  r.seats.forEach((s, i) =>
+    answer(
+      r,
+      s.id,
+      i < 5 ? q.correctId : q.choices.find((x) => x !== q.correctId)!,
+      "a",
+      20999,
+    ),
+  );
+  assert.equal(r.phase, "LOCKED");
+  catchUp(r, 21349);
+  advance(r, seed, 21349);
+  assert.deepEqual(
+    ranks(r, 1).map((x) => x.rank),
+    [1, 1, 1, 1, 1, 6, 6],
+  );
+  advance(r, seed, 21400);
+  catchUp(r, 24400);
+  answer(r, "6", r.rounds[1].correctId, "b", 24400);
+  catchUp(r, 45000);
+  advance(r, seed, 45000);
+  const first = project(r).scores[0];
+  assert.deepEqual([first.avatar, first.old, first.rank], [6, 6, 1]);
+  assert.equal(project(r).scores.length, 6);
+});
+test("solo et duo, douze tours et revanche", () => {
+  for (const n of [1, 2]) {
+    const r = room(n);
+    let t = 0;
+    for (let i = 0; i < 12; i++) {
+      advance(r, seed, t);
+      t += i ? 3000 : 6000;
+      catchUp(r, t);
+      for (const s of r.seats)
+        answer(r, s.id, r.rounds[i].correctId, "r" + i, t);
+      catchUp(r, (t += 350));
+      advance(r, seed, t);
+    }
+    assert.equal(r.phase, "PODIUM");
+    assert.equal(r.i, 11);
+    assert.equal(project(r, r.seats[0]).personal, undefined);
+    catchUp(r, t + 8000);
+    assert(project(r).scores.every((x) => x.rank === 1 && x.total === 12000));
+    advance(r, seed, t + 9000);
+    assert.equal(r.rounds.length, 0);
+    assert.equal(r.seats.length, n);
+  }
+});
+test("CSV UTF-8, brouillons et rejet par ligne", () => {
+  const x = preview(
+    seed,
+    fields.join(";") +
+      '\nx;"Où ; était\nLéa ?";INÈS;Noé;;;B;15;"Oui, là"\ny;Erreur;Sam;Sam;;;A;15;',
+    fields,
+  );
+  assert.equal(x.errors, 1);
+  assert.match(x.log[1], /Ligne 3/);
+  assert.equal(x.result.questions.at(-1)?.correctId, "p1");
+  assert.equal(
+    preview(seed, "question\nQui nage ?", fields).result.questions.at(-1)
+      ?.active,
+    false,
+  );
+});

@@ -1,0 +1,72 @@
+# Plein Phare
+
+Quiz d’anniversaire privé, pour un ordinateur et 1 à 20 téléphones. Interface en français. Aucune inscription des invités. Un seul organisateur et un seul salon actif par instance.
+
+## Démarrer
+
+Utiliser Node 24.22 ou ultérieur de la série 24 et npm 11. Le serveur lit directement les fichiers TypeScript. Depuis le répertoire du projet, pour une première installation sur Linux ou macOS, dans un répertoire sans .env existant, lancer
+
+```sh
+npm ci
+cp -n .env.example .env
+chmod 600 .env
+openssl rand -hex 24
+```
+
+Reporter la chaîne générée après HOST_PASSWORD= dans .env et la conserver en lieu sûr. Ce mot de passe crée l’accès unique de l’hôte. Ne jamais le donner aux joueurs. Pour changer le mot de passe, modifier .env, se déconnecter et redémarrer. Les sessions déjà ouvertes dans d’autres navigateurs restent valides jusqu’à expiration. Les données de démonstration sont créées seulement si la base est vide.
+
+```sh
+npm run build
+npm start
+```
+
+Ouvrir http://localhost:3000/admin pour la banque, http://localhost:3000/host pour la projection, http://localhost:3000/play pour la saisie manuelle. Entre deux changements de code, refaire le build et redémarrer. Ne jamais exposer le dossier source sur un serveur statique. Le serveur Node sert uniquement dist et l’API. Le QR reprend exactement l’origine de la page TV. Sur réseau privé de confiance, ouvrir la TV via le nom ou l’adresse LAN de l’ordinateur, jamais localhost pour un autre appareil. HTTP ne chiffre pas les échanges. Utiliser HTTPS pour la soirée et pour l’installation PWA. Aucun besoin d’application native.
+
+## Banque privée
+
+La section « Préparer la soirée » propose le CSV modèle et la sauvegarde JSON. Sauvegarder avant toute opération de masse. Les 30 exemples sont inventés. Les dépublier en un clic avant le vrai tirage. Le fichier du formulaire réel reste à fournir.
+
+1. Charger un CSV UTF-8 séparé par virgules ou points-virgules. Associer les en-têtes. Une colonne question seule crée des brouillons. Utiliser un identifiant stable pour mettre à jour une question. Les noms inconnus sont listés avant validation. Les numéros désignent les enregistrements, en-tête compris.
+2. Corriger les lignes rejetées dans le fichier et recharger. La validation enregistre le lot entier. Aucun résultat de vote ne sert de solution. Vérifier les accents, homonymes, lettres correctes et durées.
+3. Compléter les brouillons dans Questions, puis cocher Publiée. L’archivage d’un prénom nécessite de le retirer de chaque référence, brouillons compris. Les modifications pendant le jeu s’appliquent au tirage suivant.
+4. Pour restaurer, charger le JSON sauvegardé dans le même champ et confirmer le remplacement intégral de la banque. Pour une sauvegarde complète, arrêter le serveur, copier party.sqlite en lieu sûr, puis redémarrer. Pour une restauration complète, arrêter le service, déplacer la base actuelle et ses éventuels fichiers annexes vers une archive privée, placer la copie sous le nom configuré dans DB et redémarrer. Une copie contient aussi des sessions privées.
+
+## Règles et exploitation
+
+Les paramètres partagés sont dans config.ts. Douze questions distinctes sont tirées à chaque départ. Une même série peut revenir. Le serveur Node gère l’horloge, la durée de lecture, la clôture, le calcul et le classement. Une bonne réponse vaut de 500 à 1 000 points. Sans prime de rapidité chaque bonne réponse vaut 1 000. Les départages se font par nombre de bonnes réponses puis temps cumulé des bonnes réponses. Les égalités complètes partagent le rang.
+
+SQLite est privé au processus. La migration 001.sql crée automatiquement le stockage transactionnel du salon et de la banque. Le serveur sérialise chaque mutation par BEGIN IMMEDIATE. Il conserve les réponses par siège dans chaque manche et en déduit les scores. La lecture rattrape les échéances dépassées. Les cookies HttpOnly SameSite strict lient les sièges aux navigateurs. Les contrôles sont dans server.ts et model.ts. Le flux SSE signale un changement ou un compteur, les détails autorisés reviennent par POST. Les solutions restent dans la projection privée jusqu’à la correction. Les ressources statiques sont précachées par le service worker généré après le build. Une mise à jour peut nécessiter un rechargement au salon.
+
+Le bouton Fermer efface immédiatement le salon et invalide les sièges. Sans fermeture, le salon expire 24 h après sa création, avec purge toutes les 15 secondes tant que le serveur tourne. Les cookies expirent séparément. La banque demeure. En cas de perte du téléphone, générer un code de reprise dans /admin, hors projection. Le joueur saisit le code du salon, puis choisit « Reprendre ma place ». Après utilisation, l’ancien accès au siège est révoqué.
+
+## Mise en ligne privée
+
+Utiliser une machine persistante avec HTTPS, un seul processus et un volume local durable. Les hébergements purement statiques ou serverless sans disque permanent ne conviennent pas. Exemple avec Docker et Caddy 2 installés sur un serveur Linux. Pointer le DNS du domaine vers le serveur. Autoriser les ports TCP 80 et 443. Remplacer le nom d’exemple et préparer .env comme ci-dessus.
+
+```sh
+docker build -t plein-phare .
+docker volume create phare-data
+docker run -d --name phare --restart unless-stopped --env-file .env -e SECURE_COOKIE=1 -e DB=/data/party.sqlite -e PORT=3000 -v phare-data:/data -p 127.0.0.1:3000:3000 plein-phare
+QUIZ_DOMAIN=quiz.exemple.fr caddy run --config ./Caddyfile --adapter caddyfile
+```
+
+Caddy doit pouvoir écouter sur les ports indiqués. Pour un usage permanent, configurer la même variable dans le service Caddy. Ne pas mettre en cache /api ni tamponner le flux /api/live. Vérifier le certificat, les liens directs, la persistance après redémarrage et la reprise avant d’inviter le groupe. Aucun déploiement n’est effectué par les tests.
+
+## Recette reproductible
+
+Chromium doit être installé dans /usr/bin/chromium ou indiqué par la variable CHROMIUM. Les tests lancent des serveurs temporaires sur les ports 3377 à 3380 et des bases en mémoire. Utiliser un environnement de test isolé. Le harnais d’horloge n’entre pas dans le serveur livré.
+
+```sh
+npm run build
+npm test
+npm run integration
+npm run e2e
+npm run charge
+npm run render
+```
+
+Le parcours e2e écrit dans preuves et affiche le chemin des images successives de la première manche. Le test charge utilise les clients HTTP de contextes Playwright distincts. Le test render ouvre réellement les pages Chromium. Voir RECETTE.md pour les résultats et SOIREE.md pour la conduite.
+
+## Créations et licences
+
+Les 24 dessins SVG, le décor et les pictogrammes sont créés dans art.tsx et main.tsx. Les icônes PNG représentent le même éclat de lumière original. sound.ts synthétise les notes par Web Audio sans échantillon ni service distant. Les fontes Fredoka et Inter viennent des paquets Fontsource sous licence SIL Open Font License. Le build copie les deux licences dans dist. Les dépendances et leurs versions sont dans package-lock.json.

@@ -1,0 +1,9 @@
+
+> workspace@1.0.0 e2e
+> node browser.ts
+
+salon 614137
+Mesures TV + deux joueurs { spread: 12, local: 8.5, ack: 32.800000000046566 }
+film /tmp/quiz-cwOW4l/frames
+12 manches OK
+Édition OK

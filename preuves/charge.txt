@@ -1,0 +1,10 @@
+
+> workspace@1.0.0 charge
+> node charge.ts
+
+{ n: 12, game: 0, answers: 144, p95: 281.8623090000001 }
+{ n: 12, game: 1, answers: 144, p95: 56.134078999999474 }
+{ n: 12, game: 2, answers: 144, p95: 100.07943999999952 }
+{ n: 20, game: 0, answers: 240, p95: 142.77008899999964 }
+{ n: 20, game: 1, answers: 240, p95: 72.3500380000005 }
+{ n: 20, game: 2, answers: 240, p95: 264.7484439999971 }
