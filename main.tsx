@@ -1,3 +1,4 @@
+import { Alert, Exhibit, useProofs } from "./proof";
 import { BonusIntro } from "./bonus";
 import React, { useEffect, useState, useRef } from "react";
 import { flushSync } from "react-dom";
@@ -129,6 +130,8 @@ const labels: Record<string, string> = {
   OPEN: "À vous de jouer",
   LOCKED: "Réponses closes",
   REVEAL: "Solution",
+  ALERT: "Attention, on a les preuves !",
+  PROOF: "Les preuves",
   LEADERBOARD: "Classement",
   PODIUM: "Podium",
   FINISHED: "Finale",
@@ -205,6 +208,8 @@ function App() {
     [speed, S] = useState(true),
     [time, T] = useState(now),
     [pending, P] = useState(false);
+  const cache = useProofs(host && !admin ? v?.media : undefined);
+  const [level, setLevel] = useState(Number(localStorage.volume ?? c.volume));
   const ref = useRef<View | undefined>(undefined),
     lock = useRef(false),
     retry = useRef<{
@@ -461,6 +466,7 @@ function App() {
             " joueur" +
             (v.seats.length > 1 ? "s" : ""),
           OPEN: "Clôturer",
+          PROOF: v.i === 11 ? "Ouvrir le podium" : "Voir les scores",
           REVEAL: v.i === 11 ? "Ouvrir le podium" : "Voir les scores",
           LEADERBOARD: "Question suivante",
           PODIUM: "Passer l’animation",
@@ -499,6 +505,7 @@ function App() {
         login ||
         !ready ||
         e.repeat ||
+        e.target instanceof HTMLVideoElement ||
         e.target instanceof HTMLInputElement ||
         e.altKey ||
         e.ctrlKey ||
@@ -691,6 +698,17 @@ function App() {
       mine = w.personal,
       solution = w.choices.find((x) => x.id === w.correct)?.label,
       chosen = w.choices.find((x) => x.id === w.receipt)?.label;
+    if (p === "ALERT") return <Alert elapsed={elapsed} />;
+    if (p === "PROOF")
+      return host && w.media ? (
+        <Exhibit ids={w.media} cache={cache} muted={muted} level={level} />
+      ) : (
+        <div className="watchProof">
+          <div aria-hidden>👀</div>
+          <h1>Regarde le grand écran !</h1>
+          <p>Les preuves sont de sortie…</p>
+        </div>
+      );
     if (p === "BONUS") return <BonusIntro w={w} elapsed={elapsed} />;
     const badge = (
       <div className="badge">
@@ -1067,6 +1085,7 @@ function App() {
                   step=".01"
                   defaultValue={localStorage.volume ?? c.volume}
                   onChange={(e) => {
+                    setLevel(+e.target.value);
                     localStorage.volume = e.target.value;
                     volume();
                   }}
@@ -1091,6 +1110,24 @@ function App() {
           {host && (
             <footer>
               <span>● En direct</span>
+              {p === "REVEAL" && !!v.media?.length && (
+                <button
+                  className="showProof"
+                  disabled={busy}
+                  onClick={() => {
+                    sound();
+                    void run("proof", {
+                      phase: p,
+                      code: v.code,
+                      game: v.game,
+                      i: v.i,
+                      op: op(),
+                    });
+                  }}
+                >
+                  Dévoiler la preuve
+                </button>
+              )}
               {p === "FINISHED" && (
                 <button
                   className="prizeButton"

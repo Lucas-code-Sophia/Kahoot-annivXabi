@@ -76,3 +76,12 @@ Le parcours e2e écrit dans preuves et affiche le chemin des images successives 
 ## Créations et licences
 
 Les 24 dessins SVG, le décor et les pictogrammes sont créés dans art.tsx et main.tsx. Les icônes PNG représentent le même éclat de lumière original. Les deux enregistrements originaux générés avec Sound sont inclus dans public. Web Audio joue les extraits disco-funk de toit-v1.mp3 et les effets de fete-v1.mp3 selon l’horloge du jeu, sur la projection uniquement. Les fontes Fredoka et Inter viennent des paquets Fontsource sous licence SIL Open Font License. Le build copie les deux licences dans dist. Les dépendances et leurs versions sont dans package-lock.json.
+
+## Les preuves
+
+Dans Administration → Questions → Modifier, choisir les fichiers ou importer un lien direct HTTPS autorisé par le serveur source (CORS). L’import passe par le navigateur sans transmettre les cookies du site source. Pour une page de partage, récupérer le fichier original autorisé puis l’ajouter localement. Vérifier l’aperçu, ajuster l’ordre, puis enregistrer la question. Le CSV préserve les médias si l’identifiant est conservé.
+
+- Jusqu’à huit fichiers par question, 80 Mo par original, deux minutes par vidéo. Images JPEG, PNG et WebP converties en JPEG de 2 048 px maximum. Vidéos MP4, MOV et WebM compatibles converties en MP4 H.264/AAC de 1 280 px maximum. La taille optimisée est limitée à 32 Mo par fichier. La conversion dépend des codecs et des ressources disponibles.
+- Installer FFmpeg et FFprobe avec libx264 pour les envois locaux et le test `npm run proofs`. Le conteneur Railway les installe automatiquement. Conserver la route /api/media/:id du proxy Vercel. Les transferts se font par morceaux de 2 Mio.
+- La base SQLite contient les fichiers optimisés. Les originaux temporaires sont effacés après conversion. Les envois interrompus expirent après 15 minutes. Les médias non référencés par la banque ou une partie sont nettoyés toutes les dix minutes dès qu’ils ont plus de 24 heures. Une sauvegarde JSON conserve les références et nécessite la même base. Pour conserver les fichiers, sauvegarder SQLite et garder les originaux séparément.
+- Seul un navigateur connecté comme hôte peut récupérer les fichiers. Les joueurs ne reçoivent aucun identifiant de média. Le grand écran précharge les preuves de la question courante en mémoire. Les médias ne sont pas inclus dans le cache hors ligne. Prévoir une connexion pendant la partie.

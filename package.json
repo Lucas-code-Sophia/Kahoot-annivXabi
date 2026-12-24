@@ -10,7 +10,8 @@
     "e2e": "node browser.ts",
     "charge": "node charge.ts",
     "render": "node render.ts",
-    "integration": "node integration.ts"
+    "integration": "node integration.ts",
+    "proofs": "node proof-test.ts"
   },
   "keywords": [],
   "author": "",

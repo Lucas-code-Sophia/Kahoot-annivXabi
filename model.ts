@@ -8,6 +8,7 @@ export type Q = {
   seconds: number;
   reading?: number;
   note?: string;
+  media?: string[];
   active: boolean;
   demo?: boolean;
   revision?: number;
@@ -49,6 +50,17 @@ export function validate(b: Bank) {
   );
   b.questions.forEach((q, i) => {
     const line = "Question " + (i + 1) + " : ";
+    check(
+      q.media === undefined ||
+        (Array.isArray(q.media) &&
+          q.media.length <= 8 &&
+          unique(q.media) &&
+          q.media.every(
+            (id) =>
+              typeof id === "string" && /^[0-9a-f-]{36}\.(jpg|mp4)$/.test(id),
+          )),
+      line + "preuves invalides",
+    );
     check(
       valid(q.text, c.maxText) &&
         !b.questions.slice(0, i).some((x) => norm(x.text) === norm(q.text)),
@@ -180,6 +192,9 @@ export function catchUp(r: Room, t: number) {
   while (r.end && t >= r.end) {
     const e = r.end;
     switch (r.phase) {
+      case "ALERT":
+        phase(r, "PROOF", e);
+        break;
       case "BONUS":
       case "STARTING":
         read(r, e);
@@ -235,6 +250,7 @@ export function advance(r: Room, b: Bank, t: number) {
     case "OPEN":
       phase(r, "LOCKED", t, 350);
       break;
+    case "PROOF":
     case "REVEAL":
       if (r.i === 11)
         phase(r, "PODIUM", t, [0, 3700, 5200, 7200][podium(r).length]);
@@ -300,7 +316,14 @@ export function answer(
 export function project(r: Room, s?: Seat) {
   const { phase: p, i, game, code, v, at, end, limit, speed } = r,
     q = r.rounds[i],
-    show = ["REVEAL", "LEADERBOARD", "PODIUM", "FINISHED"].includes(p);
+    show = [
+      "ALERT",
+      "PROOF",
+      "REVEAL",
+      "LEADERBOARD",
+      "PODIUM",
+      "FINISHED",
+    ].includes(p);
   const prev = ranks(r, i),
     list = show
       ? ranks(r, i + 1).map((x, j, a) => ({
@@ -313,6 +336,7 @@ export function project(r: Room, s?: Seat) {
   const mine = list.find((x) => x.id === s?.id);
   return {
     phase: p,
+    media: !s && q?.media?.length ? q.media : undefined,
     ceremony: r.ceremony ?? 0,
     awards: p === "FINISHED" ? awards(r) : [],
     events:

@@ -1,3 +1,4 @@
+import { EvidenceEditor } from "./proof";
 import { useEffect, useState } from "react";
 import { type View, type Bank, type Q, validate, norm } from "./model";
 import { api, op } from "./api";
@@ -7,6 +8,7 @@ import { testSound } from "./sound";
 import { QRCodeSVG } from "qrcode.react";
 import { Avatar, gallery } from "./art";
 export function Admin({ room }: { room?: View }) {
+  const [uploading, setUploading] = useState(false);
   const [b, B] = useState<Bank>(),
     [rev, R] = useState(0),
     [filter, F] = useState(""),
@@ -261,6 +263,16 @@ export function Admin({ room }: { room?: View }) {
               value={q.note || ""}
               onChange={(e) => D({ ...q, note: e.target.value })}
             />
+            <EvidenceEditor
+              key={q.id}
+              ids={q.media ?? []}
+              busy={setUploading}
+              change={(media) =>
+                D((current) =>
+                  current?.id === q.id ? { ...current, media } : current,
+                )
+              }
+            />
             <label>
               <input
                 type="checkbox"
@@ -288,7 +300,10 @@ export function Admin({ room }: { room?: View }) {
             {(q.text.length > 95 ||
               q.choices.some((id) => (person(id)?.length || 0) > 12)) &&
               "Texte long, vérifier le retour à la ligne"}
-            <button onClick={() => write({ ...q, demo: false })}>
+            <button
+              disabled={uploading}
+              onClick={() => write({ ...q, demo: false })}
+            >
               Enregistrer
             </button>
             <button className="ghost" onClick={() => D(undefined)}>
@@ -301,8 +316,9 @@ export function Admin({ room }: { room?: View }) {
             norm(x.text).includes(norm(search)) &&
             (!filter || x.choices.includes(filter)) && (
               <div className="row line" key={x.id}>
-                {i + 1}. {x.text} ·{" "}
-                {x.active ? person(x.correctId) : "Brouillon"}
+                {i + 1}.{" "}
+                {x.media?.length ? "[" + x.media.length + " preuve(s)] " : ""}
+                {x.text} · {x.active ? person(x.correctId) : "Brouillon"}
                 <button
                   className="ghost"
                   onClick={() => {

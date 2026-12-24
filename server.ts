@@ -1,3 +1,4 @@
+import { media } from "./media.ts";
 import express from "express";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
@@ -6,6 +7,7 @@ import { seed } from "./seed.ts";
 import { config as c } from "./config.ts";
 import {
   advance,
+  phase,
   ceremony,
   answer,
   catchUp,
@@ -97,6 +99,7 @@ app.use("/api", (req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
+media(app, db, auth.session);
 app.get("/api/live", (req, res) => {
   const cookies = Object.fromEntries(
     (req.headers.cookie || "").split("; ").map((x) => x.split("=")),
@@ -183,6 +186,11 @@ app.post("/api", express.json({ limit: "2mb" }), async (req, res) => {
       check(a.revision === row.revision, "Banque modifiée, rechargez la page");
       validate(a.bank);
       for (const q of (a.bank as Bank).questions) {
+        for (const id of q.media ?? [])
+          check(
+            db.prepare("SELECT 1 FROM media WHERE id=?").get(id),
+            "Preuve absente. Réimporte le fichier.",
+          );
         const old = b.questions.find((x) => x.id === q.id);
         q.revision = (old?.revision || 0) + 1;
       }
@@ -273,7 +281,10 @@ app.post("/api", express.json({ limit: "2mb" }), async (req, res) => {
         ceremony(r, a.index, t);
         r.ops.push(a.op);
       }
-      if (a.action === "next" && !r.ops.includes(a.op)) {
+      if (
+        (a.action === "next" || a.action === "proof") &&
+        !r.ops.includes(a.op)
+      ) {
         check(
           valid(a.op, 80) &&
             a.code === r.code &&
@@ -282,7 +293,13 @@ app.post("/api", express.json({ limit: "2mb" }), async (req, res) => {
             a.phase === r.phase,
           "Écran déjà mis à jour",
         );
-        advance(r, b, t);
+        if (a.action === "proof") {
+          check(
+            r.phase === "REVEAL" && r.rounds[r.i]?.media?.length,
+            "Aucune preuve disponible",
+          );
+          phase(r, "ALERT", t, 3200);
+        } else advance(r, b, t);
         r.ops.push(a.op);
       }
       if (a.action === "vote") {

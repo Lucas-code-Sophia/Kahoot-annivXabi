@@ -69,7 +69,7 @@ export function preview(bank: Bank, text: string, map: string[]) {
       };
       const k = copy.questions.findIndex((x) => x.id === id);
       if (k < 0) copy.questions.push(q);
-      else copy.questions[k] = q;
+      else copy.questions[k] = { ...q, media: copy.questions[k].media };
       validate(copy);
       result = copy;
       log.push(

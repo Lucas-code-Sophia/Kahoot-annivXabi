@@ -40,7 +40,7 @@ export function unlock() {
   }
   const resumed = ctx.resume();
   loading ??= Promise.all(
-    ["/toit-v1.mp3", "/fete-v1.mp3"].map(async (path) => {
+    ["/toit-v1.mp3", "/fete-v1.mp3", "/alerte-v1.mp3"].map(async (path) => {
       const res = await fetch(path);
       if (!res.ok) throw Error("Son indisponible");
       return ctx.decodeAudioData(await res.arrayBuffer());
@@ -126,6 +126,9 @@ export function music(w: View, elapsed: number, left: number) {
     case "OPEN":
       loopSource = cue(0, w.i % 2 ? 48 : 32, 16, 0.68, s, true);
       cue(0, 64, 5, 0.22, 5 - left / 1000);
+      break;
+    case "ALERT":
+      cue(2, 0, 3.2, 0.78, s);
       break;
     case "REVEAL":
       cue(1, 6, 0.92, 0.82, s);

@@ -298,3 +298,21 @@ test("double après arrondi, priorité à la première réponse juste, aucun cum
       assert.equal(project(saved, saved.seats[2]).doubled, true);
     }
 });
+test("preuves limitées à la projection, passage au podium après la dernière", () => {
+  const r = start();
+  const id = crypto.randomUUID() + ".jpg";
+  r.i = 11;
+  r.rounds[11].media = [id];
+  r.phase = "ALERT";
+  r.end = 9200;
+  assert.equal(project(r).media?.[0], id);
+  assert(!JSON.stringify(project(r, r.seats[0])).includes(id));
+  catchUp(r, 9200);
+  assert.equal(r.phase, "PROOF");
+  assert.throws(() => answer(r, "0", r.rounds[11].correctId, "v", 9300));
+  advance(r, seed, 9400);
+  assert.equal(r.phase, "PODIUM");
+  const b: import("./model.ts").Bank = structuredClone(seed);
+  b.questions[0].media = ["https://example.com/file.mp4"];
+  assert.throws(() => validate(b));
+});

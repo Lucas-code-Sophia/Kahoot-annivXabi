@@ -74,3 +74,7 @@ Les neuf tests unitaires couvrent notamment 600 caractères, la lecture manuelle
 ## Deux manches spéciales
 
 Les 11 tests unitaires incluent le placement des deux annonces, la confidentialité, le retour en cours de manche, les votes répétés, les erreurs avant la première bonne réponse, les votes à la même milliseconde et les deux modes de calcul de la base. Le test Chromium vérifie les deux annonces sur trois écrans et attend la lecture avant de répondre. Les captures bonus sont issues de ce test. Les tests d’intégration et de charge ont également été rejoués avec les deux manches spéciales.
+
+## On a les preuves !
+
+Les 12 tests unitaires incluent la fin de partie après une preuve. Le test `npm run proofs` utilise Chromium, une base temporaire, une icône de l’application et une mire vidéo verticale de huit secondes générée par FFmpeg. Il vérifie le chargement en plusieurs morceaux, un lien direct simulé, le retrait, le redémarrage du serveur, les droits des joueurs, l’annonce, la projection et le retour au classement. Les tests d’intégration, de partie complète et de charge restent applicables aux questions sans preuve.

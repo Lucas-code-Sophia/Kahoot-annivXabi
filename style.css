@@ -1452,3 +1452,224 @@ article:has(.special) {
     animation: none !important;
   }
 }
+.evidence {
+  background: #101937;
+  border: 1px solid #738bd373;
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+  border-radius: 20px;
+  min-width: 0;
+}
+.evidence h3,
+.evidence p {
+  margin: 0;
+}
+.evidence p {
+  color: #bfe3ff;
+  font-size: 15px;
+}
+.evidence .row input {
+  min-width: min(240px, 100%);
+}
+.evidenceGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 14px;
+}
+.evidenceGrid :is(img, video) {
+  width: 100%;
+  height: 180px;
+  background: #080d23;
+  object-fit: contain;
+  border-radius: 12px;
+}
+.evidenceGrid .row {
+  margin-top: 8px;
+}
+.showProof {
+  background: linear-gradient(145deg, #ffb18a, #ff6c80);
+  color: #271030;
+  box-shadow:
+    0 4px #ae394c,
+    0 0 22px #fc526851;
+}
+.redAlert {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3vh;
+  width: 100%;
+  padding: 5vh 1vw;
+  overflow: hidden;
+  border-radius: 30px;
+  background: radial-gradient(
+    ellipse at 50% 10%,
+    #862e53,
+    #271535 60%,
+    #100f2c
+  );
+  box-shadow:
+    0 0 7vh #f5376955,
+    inset 0 0 0 2px #ff8e9666;
+}
+.redAlert strong {
+  font-size: clamp(16px, 3.1vmin, 44px);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #ffbd9a;
+  animation: proofIn 0.36s var(--sync) both;
+}
+.redAlert h1 {
+  font-size: min(10dvh, 10vw);
+  color: #fff5d9;
+  text-shadow: 0 0.07em #dd334e;
+  animation: proofIn 0.53s calc(var(--sync) + 0.62s) both;
+}
+.beacon {
+  width: 18vmin;
+  aspect-ratio: 1.18;
+  position: relative;
+  margin: 1vh auto;
+  filter: drop-shadow(0 0 3vmin #ff334c);
+}
+.beacon i {
+  display: block;
+  position: absolute;
+  inset: 0 12% 8%;
+  background: linear-gradient(
+    100deg,
+    #d41842,
+    #ff545e 40%,
+    #ec1c45 70%,
+    #8c1e48
+  );
+  border: 0.52vmin solid #ff9389;
+  border-radius: 55% 55% 12% 12%;
+  overflow: hidden;
+}
+.beacon i:before {
+  content: "";
+  position: absolute;
+  inset: 12% 64% 12% 14%;
+  background: #fff1ab;
+  border-radius: 80%;
+  filter: blur(0.45vmin);
+  animation: beaconGlint 1.12s ease-in-out var(--sync) infinite alternate;
+}
+.beacon b {
+  position: absolute;
+  inset: auto 0 0;
+  height: 18%;
+  background: linear-gradient(#c4d6f3, #565782 49%, #242543 50%);
+  border-radius: 1vmin;
+}
+.beacon:before {
+  content: "";
+  position: absolute;
+  inset: 15% -250%;
+  background: linear-gradient(90deg, transparent, #ff8f8677, transparent);
+  clip-path: polygon(0 0, 50% 45%, 100% 0, 100% 100%, 50% 55%, 0 100%);
+  animation: beamArc 1.12s ease-in-out var(--sync) infinite alternate;
+}
+.alertTape {
+  height: 1.5vh;
+  width: 110%;
+  background: repeating-linear-gradient(
+    -55deg,
+    #ffab77 0 1.5em,
+    #321732 1.5em 3em
+  );
+  transform: rotate(-2deg);
+  margin-top: 1.5vh;
+  animation: proofIn 0.38s calc(var(--sync) + 0.16s) both;
+}
+.watchProof > div {
+  font-size: 18vmin;
+  animation: watch 1.9s ease-in-out infinite alternate;
+}
+.tv:has(.exhibit) {
+  padding: 1.5vh 2vw;
+  gap: 1vh;
+  background: #060a1ce6;
+}
+.exhibit {
+  width: 100%;
+  display: grid;
+  gap: 1.2vh;
+  justify-items: center;
+}
+.frame {
+  height: 67dvh;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  background: #050815;
+  overflow: hidden;
+  border-radius: 16px;
+  animation: expose 0.52s both;
+}
+.frame :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 67dvh;
+  object-fit: contain;
+}
+.exhibit .row {
+  justify-content: center;
+  gap: 2vw;
+  font-size: 2vh;
+  letter-spacing: 0.1em;
+  color: #ffde8b;
+}
+@keyframes beaconGlint {
+  to {
+    transform: translateX(220%);
+  }
+}
+@keyframes beamArc {
+  from {
+    transform: rotate(-17deg);
+  }
+  to {
+    transform: rotate(17deg);
+  }
+}
+@keyframes watch {
+  to {
+    transform: translateY(-0.09em) rotate(6deg);
+  }
+}
+@keyframes proofIn {
+  from {
+    opacity: 0;
+    transform: scale(1.6) rotate(-7deg);
+  }
+  70% {
+    transform: scale(0.96) rotate(1deg);
+  }
+}
+@keyframes expose {
+  from {
+    opacity: 0;
+    clip-path: inset(49% 0);
+    transform: scale(1.05);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+.still .beacon:before,
+.still .beacon i:before {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .redAlert *,
+  .redAlert *:before,
+  .frame,
+  .watchProof > div {
+    animation: none !important;
+  }
+}

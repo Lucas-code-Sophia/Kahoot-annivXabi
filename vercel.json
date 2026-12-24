@@ -4,6 +4,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
+    { "source": "/api/media/:id", "destination": "https://plein-phare-production.up.railway.app/api/media/:id" },
     { "source": "/api", "destination": "https://plein-phare-production.up.railway.app/api" },
     { "source": "/api/live", "destination": "https://plein-phare-production.up.railway.app/api/live" },
     { "source": "/host", "destination": "/index.html" },

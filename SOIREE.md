@@ -16,3 +16,5 @@
 **Répétition.** La répétition solo réserve une place. Fermer ce salon avant de créer le vrai salon. Pour une répétition à deux, utiliser un salon normal. Si les délais varient beaucoup entre téléphones, décocher « Points de base selon la rapidité » avant de créer le salon et adapter la consigne orale. La vitesse reste un critère secondaire de départage et détermine toujours le bonus éclair.
 
 **Accès perdu.** Depuis un écran privé de l’hôte, ouvrir /admin et générer un code de reprise pour le bon pseudo. Le communiquer uniquement au joueur concerné. Sur son nouveau téléphone, saisir le code de la salle puis utiliser « Reprendre ma place ».
+
+**Preuves.** Pendant la correction, cliquer sur « Dévoiler la preuve » pour déclencher le gyrophare et la courte alarme. Le son suit le volume de la projection. Les téléphones invitent à regarder l’écran. Parcourir les photos et vidéos avec Précédente et Suivante. Si la lecture automatique est bloquée, utiliser le lecteur vidéo. « Voir les scores » ou « Ouvrir le podium » permet de continuer à tout moment, y compris sans montrer les preuves. Vérifier avant la soirée que les personnes concernées acceptent la projection.
