@@ -205,7 +205,6 @@ function App() {
     [busy, B] = useState(false),
     [muted, M] = useState(localStorage.mute === "1"),
     [enabled, U] = useState(false),
-    [speed, S] = useState(true),
     [time, T] = useState(now),
     [pending, P] = useState(false);
   const cache = useProofs(host && !admin ? v?.media : undefined);
@@ -477,7 +476,7 @@ function App() {
   function next() {
     if (!host || busy || !primary) return;
     sound();
-    if (!v) return void run("create", { speed });
+    if (!v) return void run("create", { speed: true });
     if (p === "FINISHED" && v.ceremony) {
       void run("ceremony", {
         code: v.code,
@@ -569,10 +568,6 @@ function App() {
       return (
         <div className="card">
           <h2>Tout est prêt ?</h2>
-          <label>
-            <input type="checkbox" checked={speed} onChange={() => S(!speed)} />{" "}
-            Points de base selon la rapidité
-          </label>
           <button
             className="ghost"
             onClick={() => {
