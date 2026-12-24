@@ -1,3 +1,4 @@
+import { BonusIntro } from "./bonus";
 import React, { useEffect, useState, useRef } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
@@ -123,6 +124,7 @@ const admin = location.pathname === "/admin";
 const labels: Record<string, string> = {
   LOBBY: "Salon",
   STARTING: "Départ",
+  BONUS: "Question spéciale",
   READING: "Lecture",
   OPEN: "À vous de jouer",
   LOCKED: "Réponses closes",
@@ -562,7 +564,7 @@ function App() {
           <h2>Tout est prêt ?</h2>
           <label>
             <input type="checkbox" checked={speed} onChange={() => S(!speed)} />{" "}
-            Prime de rapidité
+            Points de base selon la rapidité
           </label>
           <button
             className="ghost"
@@ -689,7 +691,17 @@ function App() {
       mine = w.personal,
       solution = w.choices.find((x) => x.id === w.correct)?.label,
       chosen = w.choices.find((x) => x.id === w.receipt)?.label;
-    const badge = <div className="badge">Question {w.i + 1} sur 12</div>;
+    if (p === "BONUS") return <BonusIntro w={w} elapsed={elapsed} />;
+    const badge = (
+      <div className="badge">
+        Question {w.i + 1} sur 12
+        {w.bonus && (
+          <span className={"bonusTag " + w.bonus}>
+            {w.bonus === "double" ? "Tous ×2" : "Éclair ×2"}
+          </span>
+        )}
+      </div>
+    );
     if (p === "FINISHED" && w.ceremony) return <Prize w={w} />;
     if (p === "LOBBY")
       return host ? (
@@ -836,7 +848,24 @@ function App() {
     if (p === "REVEAL")
       return (
         <>
-          {badge}
+          {w.bonus ? (
+            <div className={"bonusResult " + w.bonus} role="status">
+              <b>×2</b>
+              <span>
+                {w.doubled
+                  ? "Bravo ! " + w.gain! / 2 + " × 2 = " + w.gain + " points"
+                  : w.bonus === "sprint"
+                    ? w.fastest
+                      ? w.fastest + " décroche le double !"
+                      : "Personne ne décroche le double !"
+                    : w.choices.some((c) => c.id === w.correct && c.count)
+                      ? "Points doublés pour chaque bonne réponse !"
+                      : "Aucune bonne réponse cette fois !"}
+              </span>
+            </div>
+          ) : (
+            badge
+          )}
           {host ? (
             <>
               <h2 className="solution">

@@ -115,6 +115,11 @@ export function music(w: View, elapsed: number, left: number) {
     case "STARTING":
       for (let j = 0; j < 3; j++) cue(1, 2 + j, 0.49, 0.94, s - j);
       break;
+    case "BONUS":
+      cue(0, w.bonus === "sprint" ? 64 : 72, 5, 0.65, s);
+      cue(1, 8, 1.45, 0.9, s);
+      cue(1, 6, 0.92, 0.75, s - 0.55);
+      break;
     case "READING":
       loopSource = cue(0, 36, 8, 0.2, s, true);
       break;
@@ -124,6 +129,8 @@ export function music(w: View, elapsed: number, left: number) {
       break;
     case "REVEAL":
       cue(1, 6, 0.92, 0.82, s);
+      if (w.bonus && w.choices.some((x) => x.id === w.correct && x.count))
+        cue(1, 10, 2.92, 0.65, s - 0.4);
       break;
     case "LEADERBOARD":
       cue(0, 64, 7.9, 0.58, s);

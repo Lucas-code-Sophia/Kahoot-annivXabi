@@ -70,3 +70,7 @@ Après ajout d’une attente explicite du serveur temporaire dans les scripts de
 ## Mise à jour disco-funk
 
 Les neuf tests unitaires couvrent notamment 600 caractères, la lecture manuelle et automatique, les séries sans bonus, les ex æquo et la remise à zéro. Le test Chromium a parcouru 12 manches avec deux joueurs, les trois distinctions et la revanche. Les captures prix proviennent de cette session locale. La capture podium-trio utilise un classement simulé à cinq joueurs. Sur le format 320 × 568, le texte de la longue question défile au-dessus des quatre choix. Le test de charge local a joué trois parties à 12 puis trois à 20, soit 1 152 réponses. Ces mesures locales ne préjugent pas de la qualité du réseau de la salle.
+
+## Deux manches spéciales
+
+Les 11 tests unitaires incluent le placement des deux annonces, la confidentialité, le retour en cours de manche, les votes répétés, les erreurs avant la première bonne réponse, les votes à la même milliseconde et les deux modes de calcul de la base. Le test Chromium vérifie les deux annonces sur trois écrans et attend la lecture avant de répondre. Les captures bonus sont issues de ce test. Les tests d’intégration et de charge ont également été rejoués avec les deux manches spéciales.

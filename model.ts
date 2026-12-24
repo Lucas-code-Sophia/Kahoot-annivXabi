@@ -99,7 +99,12 @@ export type Seat = {
   recovery?: string;
 };
 type Answer = { request: string; choice: string; ms: number; points: number };
-type Round = Q & { labels: string[]; answers: Record<string, Answer> };
+type Round = Q & {
+  bonus?: "double" | "sprint";
+  firstRight?: string;
+  labels: string[];
+  answers: Record<string, Answer>;
+};
 export type Room = {
   code: string;
   expires: number;
@@ -175,6 +180,7 @@ export function catchUp(r: Room, t: number) {
   while (r.end && t >= r.end) {
     const e = r.end;
     switch (r.phase) {
+      case "BONUS":
       case "STARTING":
         read(r, e);
         break;
@@ -210,11 +216,19 @@ export function advance(r: Room, b: Bank, t: number) {
       check(r.seats.length, "En attente de joueurs");
       r.rounds = draw12(b.questions.filter((q) => q.active)).map((q) => ({
         ...structuredClone(q),
+        bonus: undefined,
+        firstRight: undefined,
         labels: q.choices.map(
           (id) => b.people.find((p) => p.id === id)!.firstName,
         ),
         answers: {},
       }));
+      // Leave a warm-up, a normal round between bonuses and a regular final.
+      const early = 2 + Math.floor(Math.random() * 4),
+        late = 7 + Math.floor(Math.random() * 4);
+      const [all, sprint] = Math.random() < 0.5 ? [early, late] : [late, early];
+      r.rounds[all].bonus = "double";
+      r.rounds[sprint].bonus = "sprint";
       r.game = crypto.randomUUID();
       phase(r, "STARTING", t, 3000);
       break;
@@ -228,7 +242,8 @@ export function advance(r: Room, b: Bank, t: number) {
       break;
     case "LEADERBOARD":
       r.i++;
-      read(r, t);
+      if (r.rounds[r.i].bonus) phase(r, "BONUS", t, 5000);
+      else read(r, t);
       break;
     case "PODIUM":
       phase(r, "FINISHED", t);
@@ -266,14 +281,17 @@ export function answer(
     "Réponse fermée ou invalide",
   );
   const ms = t - r.at;
+  const right = q.correctId === choice;
+  // Votes are serialized in the SQLite transaction, including millisecond ties.
+  if (right && q.bonus === "sprint" && !q.firstRight) q.firstRight = id;
+  const factor = q.bonus === "double" || q.firstRight === id ? 2 : 1;
   q.answers[id] = {
     choice,
     request,
     ms,
-    points:
-      q.correctId === choice
-        ? Math.round(1000 - (r.speed ? (500 * ms) / (r.end - r.at) : 0))
-        : 0,
+    points: right
+      ? factor * Math.round(1000 - (r.speed ? (500 * ms) / (r.end - r.at) : 0))
+      : 0,
   };
   r.v++;
   if (Object.keys(q.answers).length === r.seats.length)
@@ -309,9 +327,18 @@ export function project(r: Room, s?: Seat) {
     speed,
     me: s?.id,
     seats: r.seats.map(({ id, name, avatar }) => ({ id, name, avatar })),
-    text: p !== "STARTING" ? q?.text : undefined,
+    bonus: q?.bonus,
+    fastest:
+      show && q?.firstRight
+        ? list.find((x) => x.id === q.firstRight)?.name
+        : undefined,
+    doubled:
+      show &&
+      !!mine?.gain &&
+      (q.bonus === "double" || q.firstRight === mine.id),
+    text: p !== "STARTING" && p !== "BONUS" ? q?.text : undefined,
     choices:
-      q && !["STARTING", "READING"].includes(p)
+      q && !["STARTING", "BONUS", "READING"].includes(p)
         ? q.choices.map((id, k) => ({
             id,
             label: q.labels[k],

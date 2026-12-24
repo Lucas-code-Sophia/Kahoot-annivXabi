@@ -1266,3 +1266,189 @@ textarea {
   max-height: 23vh;
   overflow: auto;
 }
+
+.double {
+  --hot: #ffdd64;
+  --edge: #ff8556;
+}
+.sprint {
+  --hot: #80ffed;
+  --edge: #659bff;
+}
+.special {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  gap: 1.8dvh;
+  width: 100%;
+  text-align: center;
+  color: var(--hot);
+  font-family: "Fredoka Variable", sans-serif;
+}
+article:has(.special) {
+  overflow: clip;
+}
+.alertBand,
+.bonusTag,
+.bonusResult b {
+  background: linear-gradient(130deg, var(--hot) 42%, var(--edge));
+  color: #111532;
+  box-shadow:
+    0 0.18em var(--edge),
+    0 0.3em 0.8em #10133260;
+  padding: 0.36em 1.2em;
+  border-radius: 2em;
+  font-weight: 750;
+}
+.alertBand {
+  font:
+    800 clamp(12px, 2.3vmin, 28px) "Inter Variable",
+    sans-serif;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  animation: ribbon 0.52s var(--offset) both;
+}
+.multiplier {
+  width: min(35dvh, 58vw);
+  aspect-ratio: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(
+    0 0 2.4vmin color-mix(in srgb, var(--hot) 35%, transparent)
+  );
+  animation: coin 0.72s cubic-bezier(0.2, 0.83, 0.3, 1.24) var(--offset) both;
+}
+.multiplier svg {
+  position: absolute;
+  width: 100%;
+  inset: 0;
+}
+.multiplier b {
+  font-size: min(15dvh, 24vw);
+  z-index: 1;
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  transform: rotate(-8deg);
+  text-shadow: 0 0.05em var(--edge);
+  animation: punch 1s calc(var(--offset) + 0.66s) 4;
+}
+.dial {
+  stroke-dasharray: 100;
+  animation: drain var(--duration) linear var(--offset) both;
+}
+.ticks {
+  transform-origin: center;
+  animation: spinBonus 12s linear var(--offset) infinite;
+}
+.special h1 {
+  font-size: min(8dvh, 9vw);
+  line-height: 1.1;
+  color: #fffaec;
+  text-shadow: 0 0.07em #101330;
+  animation: ribbon 0.45s calc(var(--offset) + 0.28s) both;
+}
+.special p {
+  color: white;
+  font-size: clamp(17px, 3.5vmin, 42px);
+  max-width: 38ch;
+  font-weight: 550;
+  line-height: 1.22;
+  animation: ribbon 0.44s calc(var(--offset) + 0.5s) both;
+}
+.burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  mask-image: radial-gradient(ellipse, #000 40%, transparent 75%);
+}
+.burst i {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  height: 0.65vmin;
+  width: 14vmin;
+  border-radius: 1em;
+  background: linear-gradient(90deg, transparent, var(--hot));
+  transform-origin: left;
+  opacity: 0;
+  animation: flyBonus 1.55s cubic-bezier(0.18, 0.66, 0.45, 1)
+    calc(var(--offset) + var(--lag)) infinite;
+}
+.bonusTag {
+  font-size: 0.9em;
+  margin-left: 0.65em;
+  padding: 0.18em 0.64em;
+  white-space: nowrap;
+  display: inline-block;
+}
+.bonusResult {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75em;
+  color: var(--hot);
+  font-size: clamp(16px, 3vh, 36px);
+  font-weight: 800;
+  animation: ribbon 0.45s both;
+}
+.bonusResult b {
+  font-size: 1.35em;
+  padding: 0.15em 0.48em;
+  animation: coin 0.62s both;
+}
+@keyframes drain {
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+@keyframes spinBonus {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes punch {
+  35% {
+    transform: rotate(-4deg) scale(1.13);
+  }
+}
+@keyframes ribbon {
+  from {
+    opacity: 0;
+    transform: translateY(1em) scale(0.83);
+  }
+  70% {
+    transform: scale(1.05);
+  }
+}
+@keyframes coin {
+  from {
+    opacity: 0;
+    transform: perspective(800px) rotateY(-245deg) scale(0.34);
+  }
+  75% {
+    transform: perspective(800px) rotateY(12deg) scale(1.08);
+  }
+}
+@keyframes flyBonus {
+  from {
+    transform: rotate(var(--angle)) translateX(12vmin) scaleX(0.15);
+  }
+  30% {
+    opacity: 0.85;
+  }
+  to {
+    transform: rotate(var(--angle)) translateX(58vmin) scaleX(1.9);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .special,
+  .special *,
+  .bonusResult,
+  .bonusResult * {
+    animation: none !important;
+  }
+}

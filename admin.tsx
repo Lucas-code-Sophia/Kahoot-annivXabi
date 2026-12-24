@@ -428,7 +428,7 @@ export function Admin({ room }: { room?: View }) {
         {!room && (
           <label>
             <input type="checkbox" checked={speed} onChange={() => H(!speed)} />
-            Prime de rapidité
+            Points de base selon la rapidité
           </label>
         )}
         <div className="row">

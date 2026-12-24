@@ -128,7 +128,7 @@ test("solo et duo, douze tours et revanche", () => {
     let t = 0;
     for (let i = 0; i < 12; i++) {
       advance(r, seed, t);
-      t += i ? 3000 : 6000;
+      t += (i ? 3000 : 6000) + (r.phase === "BONUS" ? 5000 : 0);
       catchUp(r, t);
       for (const s of r.seats)
         answer(r, s.id, r.rounds[i].correctId, "r" + i, t);
@@ -139,7 +139,10 @@ test("solo et duo, douze tours et revanche", () => {
     assert.equal(r.i, 11);
     assert.equal(project(r, r.seats[0]).personal, undefined);
     catchUp(r, t + 8000);
-    assert(project(r).scores.every((x) => x.rank === 1 && x.total === 12000));
+    assert.deepEqual(
+      project(r).scores.map((x) => x.total),
+      n === 1 ? [14000] : [14000, 13000],
+    );
     advance(r, seed, t + 9000);
     assert.equal(r.rounds.length, 0);
     assert.equal(r.seats.length, n);
@@ -233,4 +236,65 @@ test("séries sans prime, changements de tête, prix, égalités et revanche", (
   );
   advance(r, seed, 200);
   assert.equal(project(r).ceremony, 0);
+});
+test("deux annonces distinctes, horloge et confidentialité après reconnexion", () => {
+  for (let k = 0; k < 50; k++) {
+    const r = start(3);
+    assert.deepEqual(
+      r.rounds.flatMap((q) => (q.bonus ? [q.bonus] : [])).sort(),
+      ["double", "sprint"],
+    );
+    for (const [i, q] of r.rounds.entries()) {
+      if (!q.bonus) continue;
+      r.i = i - 1;
+      r.phase = "LEADERBOARD";
+      advance(r, seed, 10000);
+      assert.equal(r.phase, "BONUS");
+      assert.equal(r.end, 15000);
+      const copy: Room = JSON.parse(JSON.stringify(r));
+      const v = project(copy);
+      assert.equal(v.text, undefined);
+      assert.equal(v.correct, undefined);
+      assert.deepEqual(v.choices, []);
+      assert.throws(() => answer(r, "0", q.correctId, "x", 12000));
+      catchUp(copy, 15000);
+      assert.equal(copy.phase, "READING");
+      catchUp(copy, 18000);
+      assert.equal(copy.phase, "OPEN");
+      assert.equal(copy.end, 18000 + 1000 * q.seconds);
+    }
+  }
+});
+test("double après arrondi, priorité à la première réponse juste, aucun cumul", () => {
+  for (const speed of [true, false])
+    for (const bonus of ["double", "sprint"] as const) {
+      const r = start(3),
+        q = r.rounds[0];
+      r.speed = speed;
+      q.bonus = bonus;
+      answer(
+        r,
+        "0",
+        q.choices.find((x) => x !== q.correctId)!,
+        "a",
+        6001,
+      );
+      answer(r, "2", q.correctId, "b", 7010);
+      answer(r, "2", q.correctId, "b", 7010);
+      assert.equal(project(r).fastest, undefined);
+      assert.equal(project(r, r.seats[2]).doubled, false);
+      const saved: Room = JSON.parse(JSON.stringify(r));
+      answer(saved, "1", q.correctId, "c", 7010);
+      catchUp(saved, saved.end);
+      const base = speed ? 966 : 1000;
+      assert.deepEqual(
+        saved.seats.map((s) => project(saved, s).gain),
+        [0, bonus === "double" ? 2 * base : base, 2 * base],
+      );
+      assert.equal(
+        project(saved).fastest,
+        bonus === "sprint" ? "J2" : undefined,
+      );
+      assert.equal(project(saved, saved.seats[2]).doubled, true);
+    }
 });

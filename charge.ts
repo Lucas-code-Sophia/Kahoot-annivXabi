@@ -1,4 +1,4 @@
-import {ready} from "./ready.ts";
+import { ready } from "./ready.ts";
 import { chromium, type BrowserContext } from "playwright";
 import { spawn } from "node:child_process";
 import { writeFileSync, mkdtempSync } from "node:fs";
@@ -76,7 +76,7 @@ try {
         totals = players.map(() => 0);
       for (let i = 0; i < 12; i++) {
         await next();
-        jump(i ? 6100 : 9200);
+        jump((i ? 6100 : 9200) + (w.phase === "BONUS" ? 5000 : 0));
         await state();
         assert.equal(w.phase, "OPEN");
         assert.equal(w.correct, undefined);
@@ -121,15 +121,13 @@ try {
                       characterData: true,
                     });
                     const start = performance.now();
-                    document
-                      .querySelector("button.c0")!
-                      .dispatchEvent(
-                        new PointerEvent("pointerdown", {
-                          bubbles: true,
-                          isPrimary: true,
-                          button: 0,
-                        }),
-                      );
+                    document.querySelector("button.c0")!.dispatchEvent(
+                      new PointerEvent("pointerdown", {
+                        bubbles: true,
+                        isPrimary: true,
+                        button: 0,
+                      }),
+                    );
                   }),
               );
               assert(measurement[0] > 0);

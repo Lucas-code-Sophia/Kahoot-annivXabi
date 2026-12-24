@@ -155,8 +155,22 @@ try {
   await sleep(1760);
   await shot(h, "scores");
   await shot(g, "scores-mobile");
+  const specials: string[] = [];
   for (let i = 1; i < 12; i++) {
     await button(h, "Question suivante");
+    await h.locator(".special,.reading").waitFor();
+    const special = await h.locator(".special").count();
+    if (special) {
+      const kind = await h.locator(".special").evaluate((e) => e.classList[1]);
+      specials.push(kind);
+      for (const page of [a, g, h]) {
+        await page.locator(".special." + kind).waitFor();
+        assert.equal(await page.locator(".choices,.question").count(), 0);
+      }
+      await sleep(1150);
+      await shot(h, "bonus-" + kind);
+      await shot(g, "bonus-mobile-" + kind);
+    }
     await h.locator(".reading").waitFor({ state: "attached" });
     jump(6100);
     await Promise.all(
@@ -188,8 +202,16 @@ try {
       ),
     );
     await h.locator(".bars").waitFor();
+    if (special) {
+      await Promise.all(
+        [g, a, h].map((p) => p.locator(".bonusResult").waitFor()),
+      );
+      await sleep(900);
+      await shot(h, "result-" + specials.at(-1));
+    }
     await button(h, i === 11 ? "Ouvrir le podium" : "Voir les scores");
   }
+  assert.deepEqual(specials.sort(), ["double", "sprint"]);
   await h.getByText("Rejouer", { exact: false }).first().waitFor();
   await shot(h, "podium");
   await shot(g, "fin-mobile");
