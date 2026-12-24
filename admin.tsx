@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { type View, type Bank, type Q, validate, norm } from "./model";
 import { api, op } from "./api";
 import { parse, preview, fields } from "./import";
-import { config as c } from "./config";
+import { config as c, readingSeconds, suggestedSeconds } from "./config";
 import { testSound } from "./sound";
 import { QRCodeSVG } from "qrcode.react";
 import { Avatar, gallery } from "./art";
@@ -157,10 +157,36 @@ export function Admin({ room }: { room?: View }) {
           <section>
             <textarea
               placeholder="Question"
-              maxLength={140}
+              maxLength={c.maxText}
+              rows={5}
               value={q.text}
-              onChange={(e) => D({ ...q, text: e.target.value })}
+              onChange={(e) =>
+                D({
+                  ...q,
+                  text: e.target.value,
+                  seconds:
+                    q.seconds === suggestedSeconds(q.text)
+                      ? suggestedSeconds(e.target.value)
+                      : q.seconds,
+                })
+              }
             />
+            <div>
+              {q.text.length} / {c.maxText} caractères · Lecture avant les choix{" "}
+              <select
+                value={q.reading ?? 0}
+                onChange={(e) =>
+                  D({ ...q, reading: +e.target.value || undefined })
+                }
+              >
+                <option value={0}>Auto · {readingSeconds(q.text)} s</option>
+                {Array.from({ length: 58 }, (_, j) => (
+                  <option key={j} value={j + 3}>
+                    {j + 3} s
+                  </option>
+                ))}
+              </select>
+            </div>
             <div className="row">
               <select
                 value={q.choices.length}
@@ -181,12 +207,13 @@ export function Admin({ room }: { room?: View }) {
                 <option value="4">4 choix</option>
               </select>
               <select
+                aria-label="Temps de réponse"
                 value={q.seconds}
                 onChange={(e) => D({ ...q, seconds: +e.target.value })}
               >
                 {c.durations.map((s) => (
                   <option key={s} value={s}>
-                    {s} s
+                    Réponse · {s} s
                   </option>
                 ))}
               </select>
@@ -230,7 +257,7 @@ export function Admin({ room }: { room?: View }) {
             ))}
             <textarea
               placeholder="Anecdote"
-              maxLength={280}
+              maxLength={c.maxText}
               value={q.note || ""}
               onChange={(e) => D({ ...q, note: e.target.value })}
             />

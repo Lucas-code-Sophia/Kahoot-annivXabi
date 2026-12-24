@@ -1,10 +1,12 @@
 import { config } from "./config";
+import type { View } from "./model";
 let ctx: AudioContext,
-  bus: GainNode,
   master: GainNode,
+  bus: GainNode,
   last = 0,
-  beat = -1,
   key = "";
+let buffers: AudioBuffer[] = [];
+let loading: Promise<void> | undefined;
 export function volume() {
   if (master)
     master.gain.setTargetAtTime(
@@ -15,6 +17,16 @@ export function volume() {
       0.035,
     );
 }
+function reset() {
+  if (bus) {
+    const old = bus;
+    old.gain.setValueAtTime(old.gain.value, ctx.currentTime);
+    old.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.12);
+    setTimeout(() => old.disconnect(), 160);
+  }
+  bus = ctx.createGain();
+  bus.connect(master);
+}
 export function unlock() {
   if (!ctx) {
     ctx = new AudioContext();
@@ -22,80 +34,115 @@ export function unlock() {
     master.connect(ctx.destination);
     volume();
     reset();
+    document.addEventListener("visibilitychange", () => {
+      stopMusic();
+    });
   }
-  return ctx.resume();
+  const resumed = ctx.resume();
+  loading ??= Promise.all(
+    ["/toit-v1.mp3", "/fete-v1.mp3"].map(async (path) => {
+      const res = await fetch(path);
+      if (!res.ok) throw Error("Son indisponible");
+      return ctx.decodeAudioData(await res.arrayBuffer());
+    }),
+  )
+    .then((b) => {
+      buffers = b;
+    })
+    .catch((e) => {
+      loading = undefined;
+      throw e;
+    });
+  return Promise.all([resumed, loading]);
 }
-function reset() {
-  if (bus) {
-    bus.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.12);
-    const old = bus;
-    setTimeout(() => old.disconnect(), 160);
+// Playback of two local recordings. Each cue uses offsets in the original take.
+function cue(
+  track: number,
+  start: number,
+  length: number,
+  level: number,
+  position = 0,
+  loop = false,
+) {
+  if (!buffers.length || document.hidden || (!loop && position >= length))
+    return;
+  const src = ctx.createBufferSource(),
+    gain = ctx.createGain();
+  src.buffer = buffers[track];
+  src.connect(gain).connect(bus);
+  src.loop = loop;
+  src.loopStart = start;
+  src.loopEnd = start + length;
+  const at = ctx.currentTime + Math.max(0, -position),
+    skip = Math.max(0, position) % length;
+  gain.gain.setValueAtTime(level, at);
+  if (loop) src.start(at, start + skip);
+  else {
+    gain.gain.setValueAtTime(level, at + Math.max(0, length - skip - 0.08));
+    gain.gain.linearRampToValueAtTime(0, at + length - skip);
+    src.start(at, start + skip, length - skip);
   }
-  bus = ctx.createGain();
-  bus.connect(master);
-  beat = -1;
+  return src;
 }
-function note(n: number, d = 0.45, delay = 0, power = 0.2) {
-  if (!ctx) return;
-  const t = ctx.currentTime + delay;
-  for (const h of [1, 3]) {
-    const o = ctx.createOscillator(),
-      g = ctx.createGain();
-    o.frequency.value = 440 * 2 ** ((n - 69) / 12) * h;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(power / (h * h), t + 0.009);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + d / h);
-    o.connect(g).connect(bus);
-    o.start(t);
-    o.stop(t + d);
+let loopSource: AudioBufferSourceNode | undefined;
+export async function testSound() {
+  try {
+    await unlock();
+    cue(0, 0, 3, 0.68);
+  } catch {
+    alert("Son indisponible. Réessayez après chargement.");
   }
 }
-export const testSound = () => {
-  unlock();
-  [60, 64, 67, 72].forEach((n, j) => note(n, 0.52, j * 0.12));
-};
 export function arrival() {
   if (Date.now() - last > 400) {
-    note(79);
+    cue(1, 0, 0.55, 0.7);
     last = Date.now();
   }
 }
-export function music(p: string, at: number, elapsed: number, left: number) {
+export function music(w: View, elapsed: number, left: number) {
+  if (!buffers.length || document.hidden) return;
+  const id = [w.game, w.phase, w.i, w.at].join("/");
+  if (key === id) return;
+  key = id;
+  loopSource?.stop(ctx.currentTime + 0.12);
+  loopSource = undefined;
+  reset();
+  const s = elapsed / 1000;
+  switch (w.phase) {
+    case "LOBBY":
+      loopSource = cue(0, 0, 32, 0.55, s, true);
+      break;
+    case "STARTING":
+      for (let j = 0; j < 3; j++) cue(1, 2 + j, 0.49, 0.94, s - j);
+      break;
+    case "READING":
+      loopSource = cue(0, 36, 8, 0.2, s, true);
+      break;
+    case "OPEN":
+      loopSource = cue(0, w.i % 2 ? 48 : 32, 16, 0.68, s, true);
+      cue(0, 64, 5, 0.22, 5 - left / 1000);
+      break;
+    case "REVEAL":
+      cue(1, 6, 0.92, 0.82, s);
+      break;
+    case "LEADERBOARD":
+      cue(0, 64, 7.9, 0.58, s);
+      if (w.i && w.scores.some((x) => x.old > x.rank))
+        cue(1, 8, 1.45, 0.84, s - 0.12);
+      break;
+    case "PODIUM":
+      cue(0, 72, 7.95, 0.73, s);
+      cue(1, 10, 2.92, 0.76, 2.9 - left / 1000);
+      break;
+    case "FINISHED":
+      if (w.ceremony) cue(1, 10, 2.92, 0.8, s);
+      break;
+  }
+}
+export function stopMusic() {
   if (!ctx) return;
-  if (key !== p + at) {
-    reset();
-    key = p + at;
-  }
-  if (document.hidden) return;
-  const b = Math.floor(elapsed / 125);
-  if (b === beat || b < 0) return;
-  beat = b;
-  if (p === "STARTING" && b < 24 && b % 8 === 0) note([60, 64, 67][b / 8]);
-  if (p === "LOBBY" || p === "OPEN") {
-    const game = p === "OPEN",
-      root = [48, 45, 41, 43, 48, 41, 45, 43][Math.floor(b / 32) % 8],
-      step = game ? 2 : 4;
-    if (b % (step * 4) === 0) note(root - 12, 0.68, 0, 0.32);
-    if (b % step === 0) {
-      const j = (b / step) % 16;
-      if (game || [0, 2, 3, 6, 9, 10, 14].includes(j))
-        note(
-          [60, 64, 67, 72, 69, 67, 64, 62, 60, 67, 69, 76, 72, 71, 67, 64][j],
-          0.38,
-          0,
-          0.105,
-        );
-    }
-    if (game && left < 5000 && b % 2 === 1) note(88, 0.07, 0, 0.11);
-  }
-  if (p === "REVEAL" && b === 0)
-    [60, 64, 67, 74].forEach((n, i) => note(n, 0.58, i * 0.06));
-  if (p === "LEADERBOARD" && b < 5) note([55, 60, 64, 67, 76][b]);
-  if (p === "PODIUM") {
-    const j = Math.floor((2900 - left) / 125);
-    if (j >= 0 && j < 16 && j % 2 === 0) {
-      note([60, 64, 67, 72, 76, 74, 79, 84][j / 2], 0.85);
-      note(j < 8 ? 48 : 55);
-    }
-  }
+  loopSource?.stop(ctx.currentTime + 0.12);
+  loopSource = undefined;
+  reset();
+  key = "";
 }

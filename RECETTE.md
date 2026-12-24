@@ -66,3 +66,7 @@ Construction Docker réussie. Le certificat public du proxy a été fourni tempo
 ## Résultat de la charge mixte isolée
 
 Après ajout d’une attente explicite du serveur temporaire dans les scripts de recette, les six parties ont abouti. Sur l’écran Chromium observé, les 36 gestes dans un salon de 12 ont donné un maximum local de 75 ms et un p95 de confirmation de 157,9 ms. À 20 joueurs, les 36 gestes ont donné respectivement 99,1 ms et 196,9 ms. Ce résultat valide les cibles pour cette configuration précise. Il ne lève pas la réserve sur la charge de 20 écrans simultanés ni sur le Wi-Fi de la fête.
+
+## Mise à jour disco-funk
+
+Les neuf tests unitaires couvrent notamment 600 caractères, la lecture manuelle et automatique, les séries sans bonus, les ex æquo et la remise à zéro. Le test Chromium a parcouru 12 manches avec deux joueurs, les trois distinctions et la revanche. Les captures prix proviennent de cette session locale. La capture podium-trio utilise un classement simulé à cinq joueurs. Sur le format 320 × 568, le texte de la longue question défile au-dessus des quatre choix. Le test de charge local a joué trois parties à 12 puis trois à 20, soit 1 152 réponses. Ces mesures locales ne préjugent pas de la qualité du réseau de la salle.

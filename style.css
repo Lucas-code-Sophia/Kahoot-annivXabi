@@ -932,3 +932,337 @@ textarea {
 .light .rain {
   display: none;
 }
+
+/* Lecture et plateau */
+.question {
+  line-height: 1.12;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.question:is(.epic, .story) {
+  line-height: 1.19;
+  overflow: auto;
+  scrollbar-color: #89e4ff transparent;
+  padding: 0.18em 0.3em;
+  overscroll-behavior: contain;
+}
+.tv .question.story {
+  font-size: 3.6vh;
+}
+.tv .question.epic {
+  font-size: 3.15vh;
+}
+.tv .question:is(.story, .epic) {
+  max-height: 53vh;
+}
+.tv article:has(.choices) .question:is(.story, .epic) {
+  max-height: 24vh;
+}
+.tv article:has(.story, .epic) {
+  gap: 1.2vh;
+}
+.tv article:has(.story, .epic) .choices button {
+  min-height: 12vh;
+}
+.mobile .question:is(.story, .epic) {
+  font-size: clamp(17px, 2.6dvh, 23px);
+  max-height: 58dvh;
+}
+.mobile article:has(.choices) .question:is(.story, .epic) {
+  max-height: 31dvh;
+}
+.mobile article:has(.story, .epic) {
+  gap: 1.3dvh;
+}
+.mobile article:has(.story, .epic) .choices button {
+  min-height: clamp(78px, 12dvh, 110px);
+}
+.reading {
+  display: grid;
+  align-content: center;
+  gap: 1em;
+  width: min(75%, 560px);
+  color: #a0edff;
+  font-size: max(15px, 2.1vh);
+}
+.reading i {
+  height: 6px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #97ecff, #ffda62);
+  transform-origin: left;
+  animation: readout linear forwards;
+}
+@keyframes readout {
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .mobile article:has(.choices) .question:is(.story, .epic) {
+    max-height: 29dvh;
+  }
+  .mobile article:has(.story, .epic) .choices button {
+    min-height: 48px;
+  }
+}
+.tv article:has(.board) {
+  gap: 1.35vh;
+}
+.board > div {
+  position: relative;
+}
+.board .climbing {
+  z-index: 2;
+  animation: lift 1.8s both;
+}
+.climbing .avatar {
+  animation: launch 0.48s ease-out 2 alternate;
+}
+@keyframes lift {
+  10%,
+  65% {
+    box-shadow:
+      inset 0 0 0 3px #fff8ec,
+      0 0 30px #8ae7ff99;
+    filter: brightness(1.25);
+  }
+}
+@keyframes launch {
+  35% {
+    transform: rotate(-12deg) scale(1.16);
+  }
+  70% {
+    transform: rotate(9deg) scale(1.06);
+  }
+}
+.crown {
+  display: inline-block;
+  font-size: 1.4em;
+  line-height: 1;
+}
+.streak,
+.ownAward {
+  border-radius: 99px;
+  padding: 0.25em 0.6em;
+  color: #ffe58d;
+  background: #481f47;
+  display: inline-block;
+  font-style: normal;
+}
+.board .streak {
+  margin-left: 0.5em;
+  font-size: 0.66em;
+  vertical-align: middle;
+}
+.stories {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1vw;
+  min-height: 5.5vh;
+  max-width: 96%;
+  color: var(--cream);
+}
+.stories strong {
+  padding: 0.55em 1.05em;
+  border: 1px solid #fff4;
+  border-radius: 1em;
+  background: linear-gradient(120deg, #3a2867, #1f3066);
+  font-size: 2.2vh;
+  animation: news 0.46s 0.85s both;
+}
+.stories strong + strong {
+  animation-delay: 1.35s;
+  color: #acfbf0;
+}
+@keyframes news {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.93);
+  }
+}
+.tv article:has(.podium) {
+  gap: 1.8vh;
+}
+.tv .podium-title {
+  margin-bottom: 2.8vh;
+  font-size: 5.6vh;
+}
+.tv .podium {
+  align-items: flex-end;
+  gap: 1vw;
+}
+.tv .podium section {
+  border-radius: 3vh 3vh 1vh 1vh;
+  padding: 2vh 1vw 3vh;
+  transform: none;
+  isolation: isolate;
+  transition:
+    opacity 0.4s,
+    translate 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tv .podium section[data-lit="false"] {
+  translate: 0 5vh;
+}
+.tv .podium section[data-rank="1"] {
+  padding-bottom: 12vh;
+  background: linear-gradient(#fff2ae, #ffcb4a 74%, #ef9240);
+  border: 2px solid #fff5c9;
+}
+.tv .podium section[data-rank="2"] {
+  padding-bottom: 7vh;
+  background: linear-gradient(#bceaff, #7098d8);
+  color: #10152e;
+}
+.tv .podium section[data-rank="3"] {
+  background: linear-gradient(#ffb786, #db7854);
+  color: #10152e;
+}
+.tv .podium section:before {
+  z-index: -1;
+  top: -26vh;
+}
+.tv .podium section[data-lit="true"]:before {
+  animation: beam 0.8s ease-out;
+}
+@keyframes beam {
+  from {
+    opacity: 0;
+    transform: scaleX(0.08);
+  }
+}
+.tv .podium section h2 {
+  font-size: 4.4vh;
+}
+.tv .podium section:not([data-rank="1"]) svg {
+  width: 14vh;
+}
+.tv .podium:not(.many) section > div:not(:only-of-type) svg {
+  width: 8vh;
+}
+.tv .podium.many section > div {
+  max-width: 100%;
+  font-size: 1.85vh;
+}
+.tv .podium.many section svg {
+  width: 5vh;
+}
+.tv .podium.many section {
+  padding-bottom: 2vh;
+}
+.tv .podium section[data-rank="1"] h2 {
+  background: #fff4a6;
+}
+.tv .podium section[data-rank="1"] h2:before {
+  content: "✦ ";
+  font-size: 0.6em;
+}
+.prize {
+  --tint: #ffdc65;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2.7vh;
+  width: min(90%, 1250px);
+  padding: 4vh 3vw;
+  background:
+    radial-gradient(ellipse at 50% 100%, #593778, transparent 65%), #131c43;
+  border: 2px solid var(--tint);
+  box-shadow: 0 0 50px #938aff48;
+  animation: pop 0.42s;
+}
+.prize1 {
+  --tint: #90f0ff;
+}
+.prize2 {
+  --tint: #bef28c;
+}
+.prizeTop {
+  display: flex;
+  align-items: center;
+  gap: 2vw;
+  text-align: left;
+  color: var(--tint);
+}
+.prizeTop small {
+  font: 800 max(11px, 1.7vh) "Inter Variable";
+  letter-spacing: 0.14em;
+}
+.tv .prize h2 {
+  font-size: 7vh;
+  margin-top: 1vh;
+}
+.medal {
+  width: 13vh;
+  animation: launch 0.55s;
+}
+.recipients {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5vh 1vw;
+  width: 100%;
+}
+.recipients > div {
+  display: grid;
+  justify-items: center;
+  font: 600 4vh "Fredoka Variable";
+  max-width: 26%;
+  animation: news 0.55s 0.28s backwards;
+}
+.recipients svg {
+  width: 17vh;
+  max-width: 100%;
+}
+.prize strong {
+  font-size: 3.7vh;
+  color: var(--tint);
+}
+.prize p {
+  margin: 0;
+  font-size: max(16px, 2.5vh);
+}
+.packed .recipients > div {
+  width: 18%;
+  font-size: 1.9vh;
+}
+.packed .recipients svg {
+  width: 5vh;
+}
+.packed {
+  gap: 1.2vh;
+}
+.mobile .prize {
+  width: 100%;
+  padding: 22px 12px;
+}
+.mobile .prizeTop {
+  flex-direction: column;
+  text-align: center;
+}
+.mobile .prize h2 {
+  font-size: clamp(26px, 8vw, 38px);
+}
+.mobile .recipients > div {
+  font-size: 21px;
+  max-width: 100%;
+}
+.mobile .packed .recipients > div {
+  width: 44%;
+  font-size: 16px;
+}
+.you {
+  color: var(--tint);
+}
+.tv article:has(.choices) .question.epic {
+  font-size: 2.85vh;
+  max-height: 29vh;
+}
+.note {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.tv .note {
+  max-height: 23vh;
+  overflow: auto;
+}

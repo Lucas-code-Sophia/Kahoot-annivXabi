@@ -1,4 +1,4 @@
-import {ready} from "./ready.ts";
+import { ready } from "./ready.ts";
 import { chromium, type Page } from "playwright";
 import { spawn } from "node:child_process";
 import { writeFileSync, mkdtempSync, mkdirSync } from "node:fs";
@@ -152,7 +152,7 @@ try {
   await shot(h, "solution");
   await shot(g, "solution-mobile");
   await button(h, "Voir les scores");
-  await sleep(990);
+  await sleep(1760);
   await shot(h, "scores");
   await shot(g, "scores-mobile");
   for (let i = 1; i < 12; i++) {
@@ -193,6 +193,23 @@ try {
   await h.getByText("Rejouer", { exact: false }).first().waitFor();
   await shot(h, "podium");
   await shot(g, "fin-mobile");
+  for (const [idx, title] of [
+    "L’Encyclopédie",
+    "La Remontada",
+    "La Gâchette",
+  ].entries()) {
+    await button(h, ["Les distinctions", "Prix suivant", "Dernier prix"][idx]);
+    await Promise.all(
+      [g, a, h].map((p) =>
+        p.getByText(title, { exact: true }).first().waitFor(),
+      ),
+    );
+    await sleep(950);
+    await shot(h, "prix-" + idx);
+    if (!idx) await shot(g, "prix-mobile");
+  }
+  await button(h, "Retour au podium");
+  await h.locator(".podium").waitFor();
   await button(h, "Rejouer");
   await h.locator(".pin").waitFor();
   assert.equal(await h.locator(".pin").innerText(), code);
@@ -202,9 +219,11 @@ try {
   await h.getByRole("button", { name: "Créer", exact: true }).click();
   await h
     .getByPlaceholder("Question", { exact: true })
-    .fill("Qui est arrivé en premier ?");
-  await h.locator("#questions section select").nth(2).selectOption("p0");
-  await h.locator("#questions section select").nth(3).selectOption("p1");
+    .fill(
+      "Qui est arrivé en premier ? " + "Une très longue histoire. ".repeat(21),
+    );
+  await h.locator("#questions section select").nth(3).selectOption("p0");
+  await h.locator("#questions section select").nth(4).selectOption("p1");
   await h.locator("input[type=radio]").first().check();
   await h.getByText("Enregistrer", { exact: true }).click();
   await h.getByText(/31 prêtes/).waitFor();

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   advance,
+  ceremony,
   answer,
   catchUp,
   draw12,
@@ -147,7 +148,7 @@ test("solo et duo, douze tours et revanche", () => {
 test("CSV UTF-8, brouillons et rejet par ligne", () => {
   const x = preview(
     seed,
-    fields.join(";") +
+    fields.slice(0, 9).join(";") +
       '\nx;"Où ; était\nLéa ?";INÈS;Noé;;;B;15;"Oui, là"\ny;Erreur;Sam;Sam;;;A;15;',
     fields,
   );
@@ -159,4 +160,77 @@ test("CSV UTF-8, brouillons et rejet par ligne", () => {
       ?.active,
     false,
   );
+});
+
+test("600 caractères, lecture automatique et délai CSV séparé", () => {
+  const text = "Ce soir, on danse ! ".repeat(30);
+  assert.equal(text.length, 600);
+  const b: import("./model.ts").Bank = structuredClone(seed);
+  b.questions.forEach((q, i) => {
+    q.text = String(i).padStart(2, "0") + text.slice(2);
+    q.note = text;
+  });
+  validate(b);
+  const r = room();
+  advance(r, b, 0);
+  catchUp(r, 3000);
+  assert.equal(r.end - r.at, 58_000);
+  assert.deepEqual(project(r).choices, []);
+  catchUp(r, r.end);
+  assert.equal(r.phase, "OPEN");
+  const imported = preview(
+    seed,
+    fields.join(";") + "\nx;" + text + ";Inès;Noé;;;B;;;27",
+    fields,
+  ).result.questions.at(-1)!;
+  assert.equal(imported.reading, 27);
+  assert.equal(imported.seconds, 30);
+  b.questions.forEach((q) => (q.reading = 27));
+  const m = room();
+  advance(m, b, 0);
+  catchUp(m, 3000);
+  assert.equal(m.end - m.at, 27000);
+  b.questions[0].reading = 61;
+  assert.throws(() => validate(b));
+  delete b.questions[0].reading;
+  b.questions[0].text += "!";
+  assert.throws(() => validate(b));
+});
+test("séries sans prime, changements de tête, prix, égalités et revanche", () => {
+  const r = start(4);
+  assert.throws(() => ceremony(r, 1, 0));
+  for (const [i, q] of r.rounds.entries()) {
+    const hit = (id: string, ms: number, points: number) =>
+      (q.answers[id] = { request: "r", choice: q.correctId, ms, points });
+    if (!i) {
+      hit("1", 3000, 800);
+      hit("2", 3000, 800);
+      hit("3", 3000, 800);
+    } else if (i <= 4) hit("0", 1000, 950);
+  }
+  r.phase = "LEADERBOARD";
+  r.i = 1;
+  assert.match(project(r).events.join(), /prend la tête.*3 places/);
+  r.i = 4;
+  const v = project(r);
+  assert.equal(v.scores[0].total, 3800);
+  assert.match(v.events.join(), /4 bonnes réponses/);
+  assert.deepEqual(v.awards, []);
+  assert.equal(ranks(r, 6)[0].streak, 0);
+  r.i = 11;
+  r.phase = "FINISHED";
+  assert.deepEqual(
+    project(r).awards.map((a) => a.winners.map((p) => p.id)),
+    [["0"], ["0"], ["0"]],
+  );
+  assert.throws(() => ceremony(r, 4, 100));
+  ceremony(r, 2, 100);
+  assert.equal(project(r, r.seats[1]).ceremony, 2);
+  for (const q of r.rounds) delete q.answers["0"];
+  assert.deepEqual(
+    project(r).awards.map((a) => a.winners.length),
+    [3, 0, 3],
+  );
+  advance(r, seed, 200);
+  assert.equal(project(r).ceremony, 0);
 });

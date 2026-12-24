@@ -1,4 +1,4 @@
-import { config as c } from "./config.ts";
+import { config as c, readingSeconds } from "./config.ts";
 export type Person = { id: string; firstName: string; archived?: boolean };
 export type Q = {
   id: string;
@@ -6,6 +6,7 @@ export type Q = {
   choices: string[];
   correctId: string;
   seconds: number;
+  reading?: number;
   note?: string;
   active: boolean;
   demo?: boolean;
@@ -49,15 +50,19 @@ export function validate(b: Bank) {
   b.questions.forEach((q, i) => {
     const line = "Question " + (i + 1) + " : ";
     check(
-      valid(q.text, 140) &&
+      valid(q.text, c.maxText) &&
         !b.questions.slice(0, i).some((x) => norm(x.text) === norm(q.text)),
       line + "texte invalide ou en double",
     );
     check(
       typeof q.active === "boolean" &&
         c.durations.includes(q.seconds) &&
+        (q.reading === undefined ||
+          (Number.isInteger(q.reading) &&
+            q.reading >= 3 &&
+            q.reading <= c.maxRead)) &&
         typeof (q.note ?? "") === "string" &&
-        (q.note || "").length <= 280,
+        (q.note || "").length <= c.maxText,
       line + "durée ou note invalide",
     );
     check(
@@ -109,6 +114,7 @@ export type Room = {
   end: number;
   v: number;
   ops: string[];
+  ceremony?: number;
 };
 export function ranks(r: Room, count: number) {
   const list = r.seats.map(({ id, name, avatar }) => {
@@ -116,16 +122,31 @@ export function ranks(r: Room, count: number) {
       hits = 0,
       time = 0,
       gain = 0;
+    let streak = 0,
+      bestMs = Infinity;
     for (const q of r.rounds.slice(0, count)) {
       const a = q.answers[id];
       gain = a?.points || 0;
+      streak = gain ? streak + 1 : 0;
       total += gain;
       if (gain) {
         hits++;
+        bestMs = Math.min(bestMs, a.ms);
         time += a.ms;
       }
     }
-    return { id, name, avatar, total, hits, time, gain, rank: 0 };
+    return {
+      id,
+      name,
+      avatar,
+      total,
+      hits,
+      time,
+      gain,
+      streak,
+      bestMs: Number.isFinite(bestMs) ? bestMs : null,
+      rank: 0,
+    };
   });
   const cmp = (a: (typeof list)[number], b: typeof a) =>
     b.total - a.total || b.hits - a.hits || a.time - b.time;
@@ -147,10 +168,7 @@ function read(r: Room, t: number) {
     r,
     "READING",
     t,
-    Math.min(
-      c.maxRead,
-      c.read + Math.max(0, r.rounds[r.i].text.length - 65) * 40,
-    ),
+    (r.rounds[r.i].reading ?? readingSeconds(r.rounds[r.i].text)) * 1000,
   );
 }
 export function catchUp(r: Room, t: number) {
@@ -216,6 +234,7 @@ export function advance(r: Room, b: Bank, t: number) {
       phase(r, "FINISHED", t);
       break;
     case "FINISHED":
+      delete r.ceremony;
       r.i = 0;
       r.rounds = [];
       r.game = "";
@@ -276,6 +295,10 @@ export function project(r: Room, s?: Seat) {
   const mine = list.find((x) => x.id === s?.id);
   return {
     phase: p,
+    ceremony: r.ceremony ?? 0,
+    awards: p === "FINISHED" ? awards(r) : [],
+    events:
+      p === "LEADERBOARD" || (i === 11 && p === "FINISHED") ? events(r) : [],
     i,
     game,
     code,
@@ -311,3 +334,114 @@ export function project(r: Room, s?: Seat) {
   };
 }
 export type View = ReturnType<typeof project>;
+
+export function ceremony(r: Room, index: number, t: number) {
+  check(
+    r.phase === "FINISHED" &&
+      Number.isInteger(index) &&
+      index >= 0 &&
+      index <= 3,
+    "Distinction indisponible",
+  );
+  r.ceremony = index;
+  phase(r, "FINISHED", t);
+}
+
+function awards(r: Room) {
+  const last = ranks(r, 12);
+  const climb = new Map(r.seats.map((x) => [x.id, 0]));
+  let past = ranks(r, 1);
+  for (let i = 2; i <= 12; i++) {
+    const current = ranks(r, i);
+    for (const x of current)
+      climb.set(
+        x.id,
+        Math.max(
+          climb.get(x.id)!,
+          past.find((y) => y.id === x.id)!.rank - x.rank,
+        ),
+      );
+    past = current;
+  }
+  const hits = Math.max(...last.map((x) => x.hits)),
+    rise = Math.max(...climb.values()),
+    fast = Math.min(...last.map((x) => x.bestMs ?? Infinity));
+  const people = (matches: (p: (typeof last)[number]) => boolean) =>
+    last.filter(matches).map(({ id, name, avatar }) => ({ id, name, avatar }));
+  return [
+    {
+      title: "L’Encyclopédie",
+      quip: "Même les archives ont demandé une dédicace.",
+      value: hits ? hits + " / 12" : "Les pages sont restées blanches !",
+      winners: people((x) => hits > 0 && x.hits === hits),
+    },
+    {
+      title: "La Remontada",
+      quip: "On avait pourtant bien fermé les portes de l’ascenseur.",
+      value: rise
+        ? "+" + rise + (rise === 1 ? " place" : " places") + " en une manche"
+        : "Personne n’a gagné de place.",
+      winners: people((x) => rise > 0 && climb.get(x.id) === rise),
+    },
+    {
+      title: "La Gâchette",
+      quip: "Le chrono n’a même pas eu le temps de dire « top ».",
+      value: Number.isFinite(fast)
+        ? (fast / 1000).toFixed(3).replace(".", ",") + " s"
+        : "Le chrono attend toujours une bonne réponse.",
+      winners: people((x) => x.bestMs === fast),
+    },
+  ];
+}
+
+function events(r: Room) {
+  const before = ranks(r, r.i),
+    after = ranks(r, r.i + 1);
+  const correct = after.filter((x) => x.gain);
+  const notices: string[] = [];
+  const leader = after.filter(
+    (x) => r.i && x.rank === 1 && before.find((y) => y.id === x.id)!.rank > 1,
+  );
+  if (leader.length === 1)
+    notices.push("♛ " + leader[0].name + " prend la tête !");
+  else if (leader.length) notices.push("♛ Nouvelle égalité en tête !");
+  const gained = after
+    .map((x) => ({
+      ...x,
+      diff: before.find((y) => y.id === x.id)!.rank - x.rank,
+    }))
+    .sort((a, b) => b.diff - a.diff)[0];
+  const run = correct.slice().sort((a, b) => b.streak - a.streak)[0];
+  if (run?.streak >= 3)
+    notices.push(
+      run.name +
+        " • " +
+        run.streak +
+        " bonnes réponses de suite ! " +
+        (run.streak === 12
+          ? "Sans faute !"
+          : run.streak >= 8
+            ? "Légendaire !"
+            : run.streak >= 5
+              ? "Inarrêtable !"
+              : run.streak === 4
+                ? "Quelle série !"
+                : "En feu !"),
+    );
+  if (gained?.diff >= 3)
+    notices.push("↗ " + gained.name + " gagne " + gained.diff + " places !");
+  if (!correct.length)
+    notices.push("Celle-là, personne ne l’avait vue venir !");
+  else if (correct.length === after.length && after.length > 1)
+    notices.push("Tout le monde a trouvé !");
+  else if (correct.length === 1 && after.length > 1)
+    notices.push(
+      correct[0].name + " a trouvé la seule bonne réponse du groupe !",
+    );
+  const fastest = correct.sort(
+    (a, b) => r.rounds[r.i].answers[a.id].ms - r.rounds[r.i].answers[b.id].ms,
+  )[0];
+  if (fastest && r.rounds[r.i].answers[fastest.id].ms < 2000)
+    notices.push(fastest.name + " a vu juste en moins de 2 secondes !");
+  return notices.slice(0, 2);
+}

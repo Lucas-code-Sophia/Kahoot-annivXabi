@@ -1,8 +1,8 @@
 import Papa from "papaparse";
 import { type Bank, type Q, validate, norm, check, unique } from "./model.ts";
-import { config } from "./config.ts";
+import { suggestedSeconds } from "./config.ts";
 export const fields =
-  "id;question;A;B;C;D;bonne_reponse;secondes;anecdote".split(";");
+  "id;question;A;B;C;D;bonne_reponse;secondes;anecdote;lecture".split(";");
 export function parse(text: string) {
   return Papa.parse<string[]>(text.replace(/^\uFEFF/, ""), {
     skipEmptyLines: "greedy",
@@ -32,7 +32,7 @@ export function preview(bank: Bank, text: string, map: string[]) {
       const [key, question, ...rest] = map.map(
         (h) => row[headers.indexOf(h)]?.trim() || "",
       );
-      const [a, b, c, d, letter, seconds, note] = rest,
+      const [a, b, c, d, letter, seconds, note, reading] = rest,
         id =
           key ||
           (crypto.randomUUID?.() ??
@@ -61,7 +61,8 @@ export function preview(bank: Bank, text: string, map: string[]) {
         id,
         text: question,
         choices,
-        seconds: Number(seconds || config.seconds),
+        seconds: Number(seconds || suggestedSeconds(question)),
+        reading: reading ? Number(reading) : undefined,
         note,
         active: !draft,
         correctId: choices["ABCD".indexOf(letter.toUpperCase())] || "",

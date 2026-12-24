@@ -9,10 +9,26 @@ import { Avatar, Logo, Sky, gallery } from "./art";
 import { config as c } from "./config";
 import { api, host, op, now, sync, type Info } from "./api";
 import type { View } from "./model";
-import { music, testSound, unlock, volume, arrival } from "./sound";
+import { stopMusic, music, testSound, unlock, volume, arrival } from "./sound";
+import { Prize, Stories } from "./prizes";
 import { Admin } from "./admin";
+function Reading({ w, elapsed }: { w: View; elapsed: number }) {
+  const offset = useRef(elapsed);
+  return (
+    <div className="reading">
+      <span>Temps de lecture · {Math.round((w.end - w.at) / 1000)} s</span>
+      <i
+        style={{
+          animationDuration: w.end - w.at + "ms",
+          animationDelay: -offset.current + "ms",
+        }}
+      />
+    </div>
+  );
+}
 const previous = new Map<string, DOMRect>();
 function Board({ w, elapsed }: { w: View; elapsed: number }) {
+  const offset = useRef(elapsed);
   const ref = useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
     const rows = Array.from(ref.current!.children) as HTMLElement[];
@@ -24,18 +40,39 @@ function Board({ w, elapsed }: { w: View; elapsed: number }) {
         rect = positions[i],
         from = old.get(id);
       previous.set(id, rect);
-      if (!w.i || elapsed >= 650 || document.body.classList.contains("still"))
+      if (!w.i || elapsed >= 1350 || document.body.classList.contains("still"))
         return;
       const dx = from ? from.left - rect.left : 0,
         dy = from
           ? from.top - rect.top
           : ref.current!.getBoundingClientRect().bottom - rect.top;
+      const x = w.scores[i];
+      if (x.rank === 1 && x.old > 1) {
+        const crown = node.querySelector(".crown");
+        const start = w.scores.findIndex((y) => y.old === 1);
+        const previousLeader = start < 0 ? null : positions[start];
+        const dyCrown = previousLeader ? previousLeader.top - rect.top : 50;
+        const dxCrown = previousLeader ? previousLeader.left - rect.left : 0;
+        crown?.animate(
+          [
+            { transform: "translate(" + dxCrown + "px," + dyCrown + "px)" },
+            { transform: "translate(30px,-18px) scale(1.5) rotate(-15deg)" },
+            { transform: "none" },
+          ],
+          {
+            duration: 750,
+            delay: 900 - elapsed,
+            fill: "backwards",
+            easing: "ease-out",
+          },
+        );
+      }
       node.animate(
         [
           { transform: "translate(" + dx + "px," + dy + "px)" },
           { transform: "none" },
         ],
-        { duration: 650, delay: -elapsed, easing: "cubic-bezier(.2,.8,.2,1)" },
+        { duration: 1350, delay: -elapsed, easing: "cubic-bezier(.2,.8,.2,1)" },
       );
     });
   }, [w.game, w.i]);
@@ -45,13 +82,37 @@ function Board({ w, elapsed }: { w: View; elapsed: number }) {
       className={"board " + (w.scores.length > 5 ? "extended" : "")}
     >
       {w.scores.map((x) => (
-        <div key={x.id} className={x.rank === 1 ? "winner" : ""}>
-          <b>{x.rank}</b>
+        <div
+          key={x.id}
+          className={
+            (x.rank === 1 ? "winner " : "") +
+            (w.i && x.old > x.rank ? "climbing" : "")
+          }
+          style={{ animationDelay: -Math.max(0, offset.current) + "ms" }}
+        >
+          <b>
+            {x.rank === 1 ? (
+              <span className="crown" aria-label="Premier">
+                ♛
+              </span>
+            ) : (
+              x.rank
+            )}
+          </b>
           <Avatar id={x.avatar} />
-          <span>{x.name}</span>
+          <span>
+            {x.name}
+            {x.streak >= 3 && (
+              <sup className="streak" title="Bonnes réponses de suite">
+                🔥 {x.streak}
+              </sup>
+            )}
+          </span>
           <small>{w.i > 0 && delta(x.old - x.rank)}</small>
           <em>+{x.gain}</em>
-          <b>{Math.round(x.total - x.gain * Math.max(0, 1 - elapsed / 850))}</b>
+          <b>
+            {Math.round(x.total - x.gain * Math.max(0, 1 - elapsed / 1450))}
+          </b>
         </div>
       ))}
     </div>
@@ -160,6 +221,7 @@ function App() {
       w.seats.length > old.seats.length
     )
       arrival();
+    if (host && old && !w) stopMusic();
     ref.current = w;
     V(w);
     R(true);
@@ -340,10 +402,10 @@ function App() {
       else if (
         w &&
         ((host && w.phase === "PODIUM") ||
-          (w.phase === "LEADERBOARD" && t - w.at < 1000))
+          (w.phase === "LEADERBOARD" && t - w.at < 1600))
       )
         T(t);
-      if (host && w) music(w.phase, w.at, t - w.at, w.end - t);
+      if (host && !admin && w) music(w, t - w.at, w.end - t);
       if (
         t >= until &&
         (t - last > 4500 ||
@@ -408,6 +470,16 @@ function App() {
     if (!host || busy || !primary) return;
     sound();
     if (!v) return void run("create", { speed });
+    if (p === "FINISHED" && v.ceremony) {
+      void run("ceremony", {
+        code: v.code,
+        v: v.v,
+        game: v.game,
+        index: (v.ceremony + 1) % 4,
+        op: op(),
+      });
+      return;
+    }
     if (p === "OPEN" && !confirm("Clôturer les réponses maintenant ?")) return;
     void run("next", {
       phase: p,
@@ -618,6 +690,7 @@ function App() {
       solution = w.choices.find((x) => x.id === w.correct)?.label,
       chosen = w.choices.find((x) => x.id === w.receipt)?.label;
     const badge = <div className="badge">Question {w.i + 1} sur 12</div>;
+    if (p === "FINISHED" && w.ceremony) return <Prize w={w} />;
     if (p === "LOBBY")
       return host ? (
         <div className="lobby">
@@ -693,7 +766,21 @@ function App() {
       return (
         <>
           {badge}
-          <h1 className={w.text!.length > 80 ? "long" : ""}>{w.text}</h1>
+          <h1
+            className={
+              "question " +
+              (w.text!.length > 360
+                ? "epic"
+                : w.text!.length > 140
+                  ? "story"
+                  : w.text!.length > 80
+                    ? "long"
+                    : "")
+            }
+            tabIndex={w.text!.length > 140 ? 0 : undefined}
+          >
+            {w.text}
+          </h1>
           {p === "OPEN" ? (
             <>
               <div className="row stats">
@@ -733,7 +820,7 @@ function App() {
               </div>
             </>
           ) : (
-            <div className="reading" />
+            <Reading w={w} elapsed={elapsed} />
           )}
         </>
       );
@@ -809,6 +896,19 @@ function App() {
             badge
           )}
           <Avatar id={mine.avatar} size="140px" />
+          {mine.streak >= 3 && (
+            <strong className="streak">
+              🔥 {mine.streak} bonnes réponses de suite !
+            </strong>
+          )}
+          {p === "FINISHED" &&
+            w.awards
+              .filter((x) => x.winners.some((y) => y.id === mine.id))
+              .map((x) => (
+                <span className="ownAward" key={x.title}>
+                  {x.title}
+                </span>
+              ))}
           <h1>
             {mine.rank === 1 ? "1er" : mine.rank + "e"} sur {w.seats.length}
           </h1>
@@ -832,6 +932,7 @@ function App() {
           {badge}
           <h2>Classement</h2>
           <Board w={w} elapsed={elapsed} />
+          <Stories w={w} />
         </>
       );
     const steps = [...new Set(w.scores.map((x) => x.rank))].reverse();
@@ -842,6 +943,8 @@ function App() {
           {steps.map((rank, j) => (
             <section
               key={rank}
+              data-rank={rank}
+              data-lit={p === "FINISHED" || elapsed >= [800, 2300, 4300][j]}
               style={{
                 order: rank === 1 ? 2 : rank === 2 ? 1 : 3,
                 visibility:
@@ -867,6 +970,7 @@ function App() {
             </section>
           ))}
         </div>
+        {p === "FINISHED" && <Stories w={w} />}
         {p === "PODIUM" && left <= 2600 && left > 100 && (
           <div className="rain">
             {Array.from({ length: 80 }, (_, i) => (
@@ -952,14 +1056,53 @@ function App() {
               Mouvement
             </button>
           </header>
-          <article key={v.game + p + v.i}>{stage(v)}</article>
+          <article key={v.game + (p === "FINISHED" ? "PODIUM" : p) + v.i}>
+            {stage(v)}
+          </article>
           {host && (
             <footer>
               <span>● En direct</span>
+              {p === "FINISHED" && (
+                <button
+                  className="prizeButton"
+                  disabled={busy}
+                  onClick={() => {
+                    sound();
+                    void run("ceremony", {
+                      code: v.code,
+                      v: v.v,
+                      game: v.game,
+                      index: (v.ceremony + 1) % 4,
+                      op: op(),
+                    });
+                  }}
+                >
+                  {
+                    [
+                      "Les distinctions",
+                      "Prix suivant",
+                      "Dernier prix",
+                      "Retour au podium",
+                    ][v.ceremony]
+                  }{" "}
+                  →
+                </button>
+              )}
               {primary && (
                 <button
+                  className={p === "FINISHED" ? "ghost" : ""}
                   disabled={busy || (p === "LOBBY" && !v.seats.length)}
-                  onClick={next}
+                  onClick={() => {
+                    if (p === "FINISHED" && v.ceremony)
+                      void run("next", {
+                        phase: p,
+                        game: v.game,
+                        i: v.i,
+                        op: op(),
+                        code: v.code,
+                      });
+                    else next();
+                  }}
                 >
                   {primary} →
                 </button>

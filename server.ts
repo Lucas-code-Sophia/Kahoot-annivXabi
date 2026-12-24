@@ -6,6 +6,7 @@ import { seed } from "./seed.ts";
 import { config as c } from "./config.ts";
 import {
   advance,
+  ceremony,
   answer,
   catchUp,
   check,
@@ -260,6 +261,17 @@ app.post("/api", express.json({ limit: "2mb" }), async (req, res) => {
         );
         seat.avatar = a.avatar;
         r.v++;
+      }
+      if (a.action === "ceremony" && !r.ops.includes(a.op)) {
+        check(
+          a.game === r.game &&
+            a.code === r.code &&
+            a.v === r.v &&
+            valid(a.op, 80),
+          "Écran déjà mis à jour",
+        );
+        ceremony(r, a.index, t);
+        r.ops.push(a.op);
       }
       if (a.action === "next" && !r.ops.includes(a.op)) {
         check(
