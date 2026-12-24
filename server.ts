@@ -16,10 +16,9 @@ import {
   type Room,
   type Bank,
 } from "./model.ts";
+import { adminAuth } from "./password.ts";
 const env = process.env,
-  pass = env.HOST_PASSWORD;
-if (!pass || pass.length < 12)
-  throw Error("Configurer HOST_PASSWORD (12 caractères minimum)");
+  auth = adminAuth(env.HOST_PASSWORD);
 process.umask(0o077);
 const db = new DatabaseSync(env.DB || "party.sqlite");
 db.exec(readFileSync("001.sql", "utf8"));
@@ -107,7 +106,7 @@ app.get("/api/live", (req, res) => {
   if (
     !db
       .prepare("select 1 from hosts where token=? and expires>?")
-      .get(cookies.host || "", Date.now()) &&
+      .get(auth.session(cookies.host || ""), Date.now()) &&
     !active?.seats.some((x) => x.token === cookies.player)
   ) {
     res.sendStatus(403);
@@ -118,7 +117,7 @@ app.get("/api/live", (req, res) => {
   listeners.add(res);
   res.on("close", () => listeners.delete(res));
 });
-app.post("/api", express.json({ limit: "2mb" }), (req, res) => {
+app.post("/api", express.json({ limit: "2mb" }), async (req, res) => {
   const t = Date.now(),
     a = req.body;
   try {
@@ -146,13 +145,13 @@ app.post("/api", express.json({ limit: "2mb" }), (req, res) => {
     }
     const host = !!db
       .prepare("select 1 from hosts where token=? and expires>?")
-      .get(cookies.host || "", t);
+      .get(auth.session(cookies.host || ""), t);
     if (a.action === "login") {
       limit();
-      check(a.password === pass, "Mot de passe incorrect");
+      check(await auth.matches(a.password), "Mot de passe incorrect");
       const token = randomUUID();
       db.prepare("insert into hosts values(?,?)").run(
-        token,
+        auth.session(token),
         t + c.ttlHours * 3600000,
       );
       cookie("host", token);
@@ -160,7 +159,9 @@ app.post("/api", express.json({ limit: "2mb" }), (req, res) => {
       return;
     }
     if (a.action === "logout") {
-      db.prepare("delete from hosts where token=?").run(cookies.host || "");
+      db.prepare("delete from hosts where token=?").run(
+        auth.session(cookies.host || ""),
+      );
       res.clearCookie("host");
       res.json({});
       return;

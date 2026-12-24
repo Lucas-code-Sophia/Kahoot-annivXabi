@@ -10,7 +10,7 @@ WORKDIR /app
 RUN mkdir /data && chown node /data
 COPY --from=build --chown=node:node /app/node_modules node_modules
 COPY --from=build --chown=node:node /app/dist dist
-COPY --chown=node:node package.json start-container.mjs server.ts config.ts model.ts seed.ts 001.sql ./
+COPY --chown=node:node package.json start-container.mjs password.ts server.ts config.ts model.ts seed.ts 001.sql ./
 ENV PORT=3000 DB=/data/party.sqlite SECURE_COOKIE=1
 USER node
 EXPOSE 3000

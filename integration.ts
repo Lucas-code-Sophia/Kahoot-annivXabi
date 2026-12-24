@@ -1,3 +1,4 @@
+import { encodePassword } from "./password.ts";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -5,7 +6,8 @@ import assert from "node:assert/strict";
 import { setTimeout as wait } from "node:timers/promises";
 const dir = mkdtempSync("/tmp/phare-"),
   offset = dir + "/clock",
-  password = crypto.randomUUID(),
+  password = crypto.randomUUID().slice(0, 10),
+  setting = await encodePassword(password),
   base = "http://127.0.0.1:3380";
 writeFileSync(offset, "0");
 function start() {
@@ -13,7 +15,7 @@ function start() {
     env: {
       ...process.env,
       PORT: "3380",
-      HOST_PASSWORD: password,
+      HOST_PASSWORD: setting,
       DB: dir + "/data.sqlite",
       OFFSET: offset,
     },

@@ -13,7 +13,7 @@ chmod 600 .env
 openssl rand -hex 24
 ```
 
-Reporter la chaîne générée après HOST_PASSWORD= dans .env et la conserver en lieu sûr. Ce mot de passe crée l’accès unique de l’hôte. Ne jamais le donner aux joueurs. Pour changer le mot de passe, modifier .env, se déconnecter et redémarrer. Les sessions déjà ouvertes dans d’autres navigateurs restent valides jusqu’à expiration. Les données de démonstration sont créées seulement si la base est vide.
+Reporter la chaîne générée après HOST_PASSWORD= dans .env et la conserver en lieu sûr. Ce mot de passe crée l’accès unique de l’hôte. Ne jamais le donner aux joueurs. Pour changer le mot de passe, modifier .env, se déconnecter et redémarrer. Le changement de HOST_PASSWORD invalide les anciennes sessions hôte. Pour une empreinte scrypt, utiliser encodePassword de password.ts et conserver uniquement son résultat dans HOST_PASSWORD. Les données de démonstration sont créées seulement si la base est vide.
 
 ```sh
 npm run build
