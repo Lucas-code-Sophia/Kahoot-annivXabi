@@ -398,7 +398,7 @@ export function ceremony(r: Room, index: number, t: number) {
   phase(r, "FINISHED", t);
 }
 
-function awards(r: Room) {
+export function awards(r: Room) {
   const last = ranks(r, 12);
   const climb = new Map(r.seats.map((x) => [x.id, 0]));
   let past = ranks(r, 1);

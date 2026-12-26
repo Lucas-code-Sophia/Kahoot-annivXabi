@@ -7,6 +7,8 @@ import { seed } from "./seed.ts";
 import { config as c } from "./config.ts";
 import {
   advance,
+  ranks,
+  awards,
   phase,
   ceremony,
   answer,
@@ -182,6 +184,26 @@ app.post("/api", express.json({ limit: "2mb" }), async (req, res) => {
       extra: Record<string, unknown> = {};
     if (r && r.expires <= t) r = null;
     if (r) catchUp(r, t);
+    if (a.action === "history" || a.action === "deleteResult") {
+      check(host && a.host, "Connexion requise");
+      if (a.action === "deleteResult") {
+        check(
+          a.confirm === true && valid(a.game, 80),
+          "Confirmer la suppression",
+        );
+        db.prepare("DELETE FROM results WHERE game=?").run(a.game);
+      }
+      extra.history = db
+        .prepare(
+          "SELECT game,finished,summary FROM results ORDER BY finished DESC,rowid DESC",
+        )
+        .all()
+        .map(({ game, finished, summary }) => ({
+          game,
+          finished,
+          ...JSON.parse(String(summary)),
+        }));
+    }
     if (a.action === "save") {
       check(a.revision === row.revision, "Banque modifiée, rechargez la page");
       validate(a.bank);
@@ -299,7 +321,29 @@ app.post("/api", express.json({ limit: "2mb" }), async (req, res) => {
             "Aucune preuve disponible",
           );
           phase(r, "ALERT", t, 3200);
-        } else advance(r, b, t);
+        } else {
+          advance(r, b, t);
+          if (r.phase === "PODIUM") {
+            const scores = ranks(r, 12).map(
+              ({ name, avatar, rank, hits, total }) => ({
+                name,
+                avatar,
+                rank,
+                hits,
+                total,
+              }),
+            );
+            const prizes = awards(r).map((x) => ({
+              title: x.title,
+              names: x.winners.map((y) => y.name),
+            }));
+            db.prepare("INSERT OR IGNORE INTO results VALUES(?,?,?)").run(
+              r.game,
+              t,
+              JSON.stringify({ scores, prizes, solo: r.limit === 1 }),
+            );
+          }
+        }
         r.ops.push(a.op);
       }
       if (a.action === "vote") {

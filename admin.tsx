@@ -1,3 +1,4 @@
+import { History } from "./history";
 import { EvidenceEditor } from "./proof";
 import { useEffect, useState } from "react";
 import { type View, type Bank, type Q, validate, norm } from "./model";
@@ -66,6 +67,7 @@ export function Admin({ room }: { room?: View }) {
     <main className="admin">
       <h1>{c.title}</h1>
       <nav className="row">
+        <History admin />
         <a href="#people">Personnes</a>
         <a href="#questions">Questions</a>
         <a href="#prep">Préparer la soirée</a>

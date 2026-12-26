@@ -189,6 +189,37 @@ try {
         ],
       });
     await api(h, "close", { confirm: true, code });
+    const history = async (
+      ctx: BrowserContext,
+      action = "history",
+      game = "",
+    ) =>
+      (
+        await ctx.request.post(base + "/api", {
+          headers: { "X-Quiz": "1" },
+          data: { host: true, action, game, confirm: true },
+        })
+      ).json();
+    assert((await history(players[0])).error);
+    const saved = (await history(h)).history;
+    assert.equal(saved.length, 3);
+    assert(
+      saved.every(
+        (x: any) =>
+          x.scores.length === n &&
+          x.prizes.length === 3 &&
+          x.scores[0].rank === 1,
+      ),
+    );
+    const page = await h.newPage();
+    await page.goto(base + "/host");
+    await page.getByText("🏆 Historique").click();
+    await page.locator(".gameCard").last().waitFor({ timeout: 6000 });
+    await page.getByText("Classement général").click();
+    assert.equal(await page.locator(".resultLine").count(), n);
+    await page.close();
+    for (const x of saved) await history(h, "deleteResult", x.game);
+    assert.equal((await history(h)).history.length, 0);
     await Promise.all(players.map((x) => x.close()));
   }
 } finally {

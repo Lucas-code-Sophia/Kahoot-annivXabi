@@ -1673,3 +1673,65 @@ article:has(.special) {
     animation: none !important;
   }
 }
+.results {
+  width: min(720px, 96vw);
+  max-height: 88dvh;
+  overflow: auto;
+  background: linear-gradient(155deg, #232f60, #10142e);
+  color: #fff8ec;
+  border: 1px solid #868eed;
+  border-radius: 26px;
+  padding: clamp(12px, 3vw, 30px);
+  text-align: left;
+  font:
+    600 clamp(13px, 2vw, 16px) "Inter Variable",
+    sans-serif;
+}
+.results::backdrop {
+  background: #050a20cc;
+  backdrop-filter: blur(6px);
+}
+.results .row {
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.results button {
+  font-size: 16px;
+}
+.gameCard {
+  background: #09132e80;
+  border: 1px solid #ffffff24;
+  border-radius: 18px;
+  margin: 14px 0;
+  padding: 14px;
+}
+.gameCard h3 {
+  margin: 0 0 12px;
+  color: #ffdc76;
+  font-size: 1em;
+}
+.results summary {
+  color: #93e5ff;
+  cursor: pointer;
+  padding: 14px 0;
+}
+.resultLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #ffffff21;
+}
+.resultLine strong {
+  flex: 1;
+  min-width: 0;
+}
+.resultLine small {
+  display: block;
+  color: #a8daff;
+  margin-top: 5px;
+}
+.resultLine b:last-child {
+  color: #ffe28c;
+  white-space: nowrap;
+}

@@ -1,3 +1,4 @@
+import { History } from "./history";
 import { Alert, Exhibit, useProofs } from "./proof";
 import { BonusIntro } from "./bonus";
 import React, { useEffect, useState, useRef } from "react";
@@ -502,6 +503,7 @@ function App() {
         !host ||
         admin ||
         login ||
+        document.querySelector("dialog[open]") ||
         !ready ||
         e.repeat ||
         e.target instanceof HTMLVideoElement ||
@@ -568,6 +570,7 @@ function App() {
       return (
         <div className="card">
           <h2>Tout est prêt ?</h2>
+          <History />
           <button
             className="ghost"
             onClick={() => {
@@ -1063,6 +1066,7 @@ function App() {
       ) : (
         <main className={host ? "tv" : "mobile"}>
           <header>
+            {host && (p === "LOBBY" || p === "FINISHED") && <History />}
             <Logo />
             {host ? (
               <>

@@ -6,6 +6,7 @@ export async function api(
   data: object = {},
 ): Promise<{
   t: number;
+  history: import("./history").Result[];
   view?: View;
   info?: Info;
   bank: Bank;
